@@ -153,5 +153,8 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - [ ] Seigneurs **uniques** (nouveaux modèles/mécaniques) à la place des colosses réutilisés ; lieutenants par carte ; 2 cartes de plus (7 sceaux) ; Colosse Originel ; dialogues PNJ qui évoluent avec les sceaux ; Berserk débloqué par le 1er sceau (actuellement : Citadelle battue).
 **Étape 4 — Mutant (§3.3)** : mutations par ADN, transformations Ultra
 **Étape 5 — Domaine perso + village saisonnier (§3.4)**
+- [x] Dialogues : crieur, forgeron et sage parlent (point « Parler » devant eux), répliques selon les sceaux brisés et le verrou du Berserk — **`js/arena/asc-talk.js`** (`Q.npcTalk`). La sage annonce le Colosse Originel après 5 sceaux.
+- [x] Coffre de la cime (Arbre-Monde) : +40 éclats une fois par jour (`D.st.cime`).
+- [ ] Domaine perso, matériaux de boss, chantiers communautaires saisonniers, cycle jour/nuit (`village.js:43`).
 **Étape 6 — Pacte (§3.5)**
 **Étape 7 — Endgame + variété (§3.6, §3.7)**

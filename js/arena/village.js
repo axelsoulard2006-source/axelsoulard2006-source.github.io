@@ -720,6 +720,12 @@
       const lb = label([{ t: me.n, c: me.col }, { t: me.s, c: '#ffffff' }], 4.4); lb.position.set(lp[0], 3.7, lp[1]); S.add(lb);
       V.spots.push(Object.assign({ id: 'arcanes', p, r: 2.6, h: 3.7, mp: lp, lp, label: lb }, me));
     }
+    // habitants qui parlent (crieur, forgeron, sage) : répliques selon les sceaux brisés (asc-talk.js)
+    if (Q.npcTalk) (D.npcs || []).forEach(nd => {
+      if (!Q.NPC_TALK[nd.do]) return; const lk = nd.look || nd.p, d = Math.hypot(lk[0] - nd.p[0], lk[1] - nd.p[1]) || 1;
+      const p = [nd.p[0] + (lk[0] - nd.p[0]) / d * 1.4, nd.p[1] + (lk[1] - nd.p[1]) / d * 1.4];
+      V.spots.push({ id: 'talk', npc: nd.do, p, r: 2.4, h: 2.6, mp: nd.p, lp: nd.p, n: Q.NPC_TALK[nd.do].n, s: 'Parler', col: '#ffe9a8', noMap: true });
+    });
     paintObelisk();
     // collisions : bâtiments, objets, habitants immobiles
     V.cols = D.cols.slice();
@@ -1311,9 +1317,15 @@
     if (sp.id === 'obelisk') { const D = Q.data(); let p = Q.selPal() + 1; if (p > D.pal) p = 0; BR.store.set('br_asc_pal', p); paintObelisk(); VG.onChange && VG.onChange(); BR.Audio.fx('reveal', { rate: 1 + p * 0.05 }); V.fx.pillar(new V3(sp.mp[0], 0, sp.mp[1]), { color: Q.palCol(p), r: 1.4, h: 14, life: 0.6 }); return; }
     if (sp.id === 'sign') { BR.ascMode = false; UI.show('hub'); return; }
     if (sp.id === 'bell') { ringBell(); V.fx.burst(new V3(sp.p[0], V.pos.y + 3, sp.p[1]), { n: 24, color: 0xffd76a, speed: 4, life: 0.9, size: 0.2, grav: 2 }); return; }
-    if (sp.id === 'chest') { V.fx.burst(new V3(sp.p[0], V.pos.y + 1.2, sp.p[1]), { n: 40, color: 0xffc83a, speed: 6, life: 1.2, size: 0.22, grav: 8, up: 3 }); Au.fx('reveal', { g: 0.8 }); UI.toast && UI.toast('Le coffre de la cime brille pour ceux qui grimpent jusqu\'ici !'); return; }
+    if (sp.id === 'chest') { V.fx.burst(new V3(sp.p[0], V.pos.y + 1.2, sp.p[1]), { n: 40, color: 0xffc83a, speed: 6, life: 1.2, size: 0.22, grav: 8, up: 3 }); Au.fx('reveal', { g: 0.8 });
+      // récompense une fois par jour : 40 éclats d'âme (jour mémorisé dans D.st.cime)
+      const day = Math.floor(Date.now() / 864e5), D = Q.data(); D.st = D.st || {};
+      if ((D.st.cime || 0) < day) { D.st.cime = day; D.sh += 40; Q.saveData(); UI.toast && UI.toast('Coffre de la cime : +40 éclats d\'âme ! Reviens demain pour le rouvrir.', 'good'); }
+      else UI.toast && UI.toast('Le coffre est vide pour aujourd\'hui. Il se remplit chaque jour pour ceux qui grimpent jusqu\'ici !');
+      return; }
     if (sp.id === 'armory') { UI.show('asc-armory'); return; }
     if (sp.id === 'arcanes') { UI.show('asc-arcanes'); return; }
+    if (sp.id === 'talk') { const L = Q.npcTalk(sp.npc); if (L && UI.toast) UI.toast(L.n + ' : « ' + L.t + ' »'); return; }
     if (sp.id === 'tree') { UI.show('asc-tree'); }
   }
   VG.act = id => { if (V) act(id); };
