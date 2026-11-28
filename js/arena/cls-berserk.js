@@ -78,6 +78,58 @@
   const cine = (ctx, at, o) => { if (ctx.cine) ctx.cine(Object.assign({ at }, o)); };
   const axeSlash = (ctx, p, yaw, k) => { ctx.fx.slash(p, yaw + rnd(-0.6, 0.6), { r: 2.2 * (k || 1), arc: 2.4, tilt: rnd(-1.2, 1.2), color: COL, life: 0.22 }); ctx.fx.burst(p, { n: 12, color: 0xff2a1a, speed: 8, life: 0.35, grav: 10 }); };
 
+  // hache spectrale (manche + double lame) pour les effets
+  function axeMesh(len) {
+    const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: new THREE.Color(COL), emissiveIntensity: 2.4, roughness: 0.3, metalness: 0.7, transparent: true });
+    const own = x => { x.userData.own = true; return x; };
+    const handle = new THREE.Mesh(own(new THREE.CylinderGeometry(0.05 * len, 0.06 * len, len, 6)), m);
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.55, 0.05, 0.62, 0.42); sh.quadraticCurveTo(0.35, 0.28, 0, 0.3); sh.lineTo(0, 0);
+    const bladeG = own(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false })); bladeG.scale(len, len, len); bladeG.translate(0.04 * len, len * 0.2, -0.02 * len);
+    const b1 = new THREE.Mesh(bladeG, m), b2 = new THREE.Mesh(bladeG, m); b2.rotation.y = Math.PI;
+    g.add(handle, b1, b2); bladeG.userData.own = false;   // partagée par les deux lames : libérée une fois
+    g.userData.bladeG = bladeG; return g;
+  }
+  // haches spectrales en orbite autour du joueur
+  function orbitAxes(ctx, f, n, dur, R) {
+    for (let i = 0; i < n; i++) {
+      const ax = axeMesh(1.3);
+      ctx.fx.add(ax, dur, (k, o, dt, t) => {
+        const a = t * 11 + i / n * 6.283, s = Math.min(1, t * 6, (dur - t) * 5);
+        o.position.copy(f.pos).add(new V3(Math.cos(a) * R, 1.1 + Math.sin(t * 9 + i) * 0.25, Math.sin(a) * R)); o.rotation.set(Math.PI / 2, -a, t * 20); o.scale.setScalar(s);
+        if (Math.random() < 0.5) ctx.fx.spark(o.position.clone(), new V3(-Math.sin(a) * 6, 0.5, Math.cos(a) * 6), { color: COL, life: 0.25, size: 0.35, size1: 0.03 });
+      }, false, () => ax.userData.bladeG.dispose());
+    }
+  }
+
+  // Ruée sanguinaire : la ruée de base, en rouge, avec images rémanentes et sol labouré
+  Q.variant(CLS, 'fente', (ctx, orig) => {
+    const { f, fx } = ctx; ctx.color = COL; orig(ctx);
+    ctx.sfx('roar', { rate: 2.2, g: 0.25 });
+    ctx.every(0.36, 0.04, () => { H.afterimage(ctx, f, COL); fx.burst(ground(f.pos), { n: 4, color: 0x5a2a20, kind: 'smoke', speed: 3, up: 0.4, life: 0.6, size: 0.6, size1: 1.4, grav: -0.5, drag: 2, alpha: 0.6 }); fx.spark(ground(f.pos).setY(0.2), new V3(rnd(-3, 3), rnd(2, 5), rnd(-3, 3)), { color: 0xffb070, life: 0.3, size: 0.25, size1: 0.02 }); });
+  });
+
+  // Saut de l'exécuteur : bond haches en avant, chute verticale, le sol éclate en étoile
+  Q.variant(CLS, 'bond', (ctx, orig) => {
+    const { f, fx } = ctx; ctx.color = COL; orig(ctx);
+    cine(ctx, f.pos.clone(), { dur: 0.9, r: 7, h: 4.5, spin: 0.5 });
+    orbitAxes(ctx, f, 2, 0.55, 0.9);
+    ctx.later(0.55, () => {
+      const p = ground(f.pos);
+      for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + rnd(-0.2, 0.2), d = new V3(Math.cos(a), 0, Math.sin(a)); fx.beam && fx.beam(p.clone().setY(0.12), p.clone().addScaledVector(d, rnd(4, 7)).setY(0.12), { color: COL, width: 0.22, life: 0.9 }); }
+      fx.burst(p, { n: 26, color: 0x6a5e54, kind: 'smoke', speed: 12, up: 1.2, life: 1, size: 0.35, size1: 0.3, grav: 22, drag: 0.3, alpha: 1 });
+      fx.ring(p, { r0: 0.3, r1: 7, color: COL, life: 0.4, width: 0.35 }); ctx.shake(0.6); ctx.hitstop(0.06);
+    });
+  });
+
+  // Moulinet sanglant : le tourbillon de base, entouré de deux haches spectrales qui tournoient
+  Q.variant(CLS, 'tourbillon', (ctx, orig) => {
+    const { f } = ctx; ctx.color = COL; orig(ctx);
+    orbitAxes(ctx, f, ctx.lv >= 3 ? 3 : 2, 1.5, 2.1);
+  });
+
+  // Riposte du bourreau : la posture de contre de base, en rouge sang
+  Q.variant(CLS, 'contre', (ctx, orig) => { ctx.color = COL; orig(ctx); });
+
   // Brise-Garde
   Q.variant(CLS, 'ombre', ctx => {
     const { f, fx } = ctx, t = ctx.lockTarget(); if (!t) return;
@@ -96,6 +148,10 @@
     });
     const tEnd = 0.15 + nHits * 0.1;
     ctx.later(tEnd, () => { ctx.anim('2H_Melee_Attack_Spin', 2); fx.flash(t.pos, { color: COL, r: 1.6, life: 0.2 }); ctx.hitTarget(t, ctx.dmg(200), { launch: 9 }); f.vel.y = 9; });
+    ctx.later(tEnd + 0.1, () => {
+      const big = axeMesh(4.2), top = t.pos.clone().setY((t.pos.y || 0) + 9);
+      ctx.fx.add(big, 0.5, (k, o) => { const kk = Math.min(1, k / 0.5); o.position.lerpVectors(top, t.pos.clone().setY((t.pos.y || 0) + 1.6), kk * kk); o.rotation.set(0, f.yaw, -1.2 + kk * 2.6); o.children.forEach(ch => { ch.material.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4; }); }, false, () => big.userData.bladeG.dispose());
+    });
     ctx.later(tEnd + 0.35, () => {
       ctx.anim('Dualwield_Melee_Attack_Chop', 1.4);
       H.impact(ctx, ground(t.pos), COL, lv5 ? 1.5 : 1.1, { pillar: lv5 }); ctx.shake(0.7); ctx.hitstop(0.12);
@@ -109,6 +165,7 @@
     const n = (ctx.lv >= 3 ? 16 : 12) + (TR(f, 'bk_u_jug') ? 4 : 0), dur = 0.2 + n * 0.17 + 0.6;
     f.inv = Math.max(f.inv || 0, dur + 0.3); ctx.timeStop(dur); ctx.sfx('ult', { g: 0.8, rate: 0.7 });
     cine(ctx, t.pos, { dur, r: 5.2, h: 2.2, spin: 3.4 });
+    orbitAxes(ctx, f, 3, dur, 1.3);
     fx.flash(f.center(), { color: COL, r: 3, life: 0.4, intensity: 8 });
     const start = f.pos.clone();
     for (let i = 0; i < n; i++) ctx.later(0.2 + i * 0.17, () => {
