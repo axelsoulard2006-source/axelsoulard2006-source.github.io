@@ -175,3 +175,6 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - Menus ouverts depuis le village : fond = image floutée du village (`BR.Village.snapshot`, `#asc-bd`, liste dans `UI.show`). Écran « Rejoindre » avec un texte propre à l'Ascension.
 - Vignettes des cartes : vraies captures `img/maps/<carte>.jpg` (écran des cartes + salon). Le salon 3D a un choix de carte (`data-pick="amap"`, champ `amap` côté serveur relay).
 - Leçon de test : quand le panneau du navigateur intégré est caché, `requestAnimationFrame` ne tourne pas → le jeu est en pause (chaque capture d'écran fait avancer une image).
+- Équilibrage solo / groupe (retour d'Axel : solo trop facile, à 3 trop dur sur les cartes 4-5) : seul = ennemis +30 % de dégâts, +15 % de PV, +2 de budget de horde par vague ; en groupe = PV de boss +55 %/joueur (au lieu de 75 %), PV des monstres +30 %/joueur (au lieu de 45 %), budget +1,6/joueur (au lieu de 2,4), dégâts −8 % à partir de 3 joueurs. À réajuster selon les retours.
+- Berserk : kit de départ uniquement commun (Brise-Garde = variante de `onde`, Jugement du bourreau = variante de `u_lame`).
+- Village : retour à sa position après un menu (`VG._last`), souris verrouillée au clic comme en combat.

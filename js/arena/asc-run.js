@@ -325,15 +325,16 @@
   const BMUS = ['arene_menu', 'arene_menu', 'duel', 'duel', 'boss_hydra', 'boss_eye', 'boss_spider', 'boss_titan', 'boss_spider', 'boss_eye'];
   const HMUS = ['boss_spider', 'boss_hydra', 'duel', 'boss_eye', 'boss_titan'];
   function buildRoom(fl, door) {
-    const r = R.rng, n = nPlayers(), nMul = 1 + 0.75 * (n - 1), palHp = R.pal >= 1 ? 1.2 : 1, flK = 1 + 0.16 * (fl - 1);
+    const r = R.rng, n = nPlayers(), soloK = n === 1 ? 1.15 : 1, nMul = (1 + 0.55 * (n - 1)) * soloK,   /* équilibrage solo / groupe : voir docs/PLAN-COLOSSES-100H.md §7 */ palHp = R.pal >= 1 ? 1.2 : 1, flK = 1 + 0.16 * (fl - 1);
     const room = { fl, kind: door.kind === 'combat' ? 'horde' : door.kind, rw: door.rw || null, mod: door.mod || null, seed: (r() * 2 ** 31) >>> 0, faces: AU.pickFaces(8), gold: 0 };
     const diff = { id: 'asc', name: 'Étage ' + fl, color: Q.palCol(R.pal), hp: 1, dmg: (0.7 + 0.05 * (fl - 1)) * (R.pal >= 4 ? 1.15 : 1), speed: 1 + 0.015 * fl, reward: 1, tier: fl >= 9 ? 2 : fl >= 5 ? 1 : 0 };
+    diff.dmg *= n === 1 ? 1.3 : n >= 3 ? 0.92 : 1;   // seul, chaque coup compte plus ; à 3+, les attaques de groupe s'additionnent déjà
     const SG = !R.chal && Q.SEIGNEURS && Q.SEIGNEURS[R.map];   // Seigneur de la carte (boss final fixe)
     const unused = list => { const l = list.filter(id => !R.used.includes(id) && !(SG && id === SG.boss)); return l.length ? l : list; };
     const affPick = (k, excl) => { const all = Object.keys(Q.AFFIX).filter(a => !(excl || []).includes(a)); return BR.shuffle(all, r).slice(0, k); };
     if (room.kind === 'horde' || room.kind === 'defi') {
       room.boss = 'horde'; room.waves = BR.ABoss.hordeWaves(fl, n, r, R.pal >= 6, room.mod);
-      room.mhp = flK * palHp * (1 + 0.45 * (n - 1)); room.theme = BR.pick(THEMES, r); room.music = BR.pick(HMUS, r);
+      room.mhp = flK * palHp * (1 + 0.3 * (n - 1)) * soloK; room.theme = BR.pick(THEMES, r); room.music = BR.pick(HMUS, r);
       room.gold = 30 + 6 * fl + (room.kind === 'defi' ? 70 : 0);
       room.title = room.kind === 'defi' ? 'DÉFI — ' + Q.DEFIS[room.mod].n.toUpperCase() : 'ÉTAGE ' + fl;
       if (room.kind === 'horde' && fl >= 2) { const x = r(); room.obj = x < 0.25 ? 'survie' : x < 0.45 ? 'totems' : null; }

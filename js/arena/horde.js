@@ -39,7 +39,7 @@
     const nW = Math.min(3, 2 + Math.floor(floor / 5)) + (extraWave ? 1 : 0);
     const out = [];
     for (let w = 0; w < nW; w++) {
-      let budget = (6 + floor * 1.2 + w * 2 + (nPlayers - 1) * 2.4) * 1.25;
+      let budget = (6 + floor * 1.2 + w * 2 + (nPlayers - 1) * 1.6 + (nPlayers === 1 ? 2 : 0)) * 1.25;   // seul : un peu plus de monstres ; en groupe : moins par joueur en plus
       const wave = [];
       // la dernière vague a toujours un « gros » (brute ou chaman dès l'étage 5, sinon une meute de cogneurs)
       if (w === nW - 1 && floor >= 5) { const big = rng() < 0.6 ? 'brute' : 'shaman'; wave.push(big); budget -= T[big].cost; }

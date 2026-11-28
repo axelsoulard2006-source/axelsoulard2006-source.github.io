@@ -31,7 +31,7 @@
   const UNLOCK_MAP = 2;   // niveau de carte à battre (2 = la Citadelle)
   Q.CLASSES[CLS] = { id: CLS, n: 'Berserk', weapon: 'axes', col: COL, look: 'Haches jumelles',
     d: 'Le roi du duel. Marque une cible et la met en pièces avec des attaques spectaculaires. Presque aucune attaque de zone : choisis bien ta proie.',
-    start: ['fente', 'ombre', 'contre', 'bond', 'tourbillon'], kit: ['fente', 'ombre', 'contre', 'bond'], ult: 'u_lames',
+    start: ['fente', 'onde', 'bond', 'tourbillon', 'garde'], kit: ['fente', 'onde', 'bond', 'tourbillon'], ult: 'u_lame',   // que des pouvoirs communs au départ (comme les autres classes)
     lockText: 'Bats la Citadelle (2e carte) pour libérer le Berserk.' };
   // classes verrouillées : null si jouable, sinon la condition à remplir
   const prevLock = Q.classLock;
@@ -43,11 +43,11 @@
   /* ---------------- noms des pouvoirs pour le Berserk ---------------- */
   const N = (id, n, d) => Q.setName(CLS, id, n, d);
   N('fente', 'Ruée sanguinaire', 'Fonce sur 9 m à travers les ennemis, haches en avant. Invulnérable pendant la ruée.');
-  N('ombre', 'Brise-Garde', 'CINÉMATIQUE : bondit derrière la cible, l\'accroche, enchaîne 6 coups, la projette en l\'air puis l\'écrase au sol.');
+  N('onde', 'Brise-Garde', 'CINÉMATIQUE : bondit derrière la cible, l\'accroche, enchaîne 6 coups, la projette en l\'air puis l\'écrase au sol.');
   N('contre', 'Riposte du bourreau', 'Posture de 1,2 s : si tu es frappé, le temps ralentit et tu ripostes avec une volée de coups de hache.');
   N('bond', 'Saut de l\'exécuteur', 'Bondit sur la zone visée et retombe haches les premières.');
   N('tourbillon', 'Moulinet sanglant', 'Ta seule vraie attaque de zone : tu tournoies, haches tendues.');
-  N('u_lames', 'Jugement du bourreau', 'CINÉMATIQUE ULTIME : le temps se fige, la caméra tourne autour de ta proie, 12 coups en 2,5 s puis une exécution finale.');
+  N('u_lame', 'Jugement du bourreau', 'CINÉMATIQUE ULTIME : le temps se fige, la caméra tourne autour de ta proie, 12 coups en 2,5 s puis une exécution finale.');
 
   /* ---------------- statistiques, Rage et marque de duel ---------------- */
   const isB = (S, f) => f && S && S.me === f && Q.classOf(f) === CLS;
@@ -131,7 +131,7 @@
   Q.variant(CLS, 'contre', (ctx, orig) => { ctx.color = COL; orig(ctx); });
 
   // Brise-Garde
-  Q.variant(CLS, 'ombre', ctx => {
+  Q.variant(CLS, 'onde', ctx => {
     const { f, fx } = ctx, t = ctx.lockTarget(); if (!t) return;
     const lv5 = ctx.lv >= 5, nHits = (ctx.lv >= 3 ? 8 : 6) + 2 * TR(f, 'bk_p_bg');
     f.inv = Math.max(f.inv || 0, 1.6); ctx.slowmo(1.2);
@@ -160,7 +160,7 @@
   });
 
   // Jugement du bourreau (ultime)
-  Q.variant(CLS, 'u_lames', ctx => {
+  Q.variant(CLS, 'u_lame', ctx => {
     const { f, fx } = ctx, t = ctx.lockTarget(); if (!t) return;
     const n = (ctx.lv >= 3 ? 16 : 12) + (TR(f, 'bk_u_jug') ? 4 : 0), dur = 0.2 + n * 0.17 + 0.6;
     f.inv = Math.max(f.inv || 0, dur + 0.3); ctx.timeStop(dur); ctx.sfx('ult', { g: 0.8, rate: 0.7 });
