@@ -186,3 +186,20 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - Berserk : kit de départ uniquement commun (Brise-Garde = variante de `onde`, Jugement du bourreau = variante de `u_lame`).
 - Village : retour à sa position après un menu (`VG._last`), souris verrouillée au clic comme en combat.
 - Succès annoncés à chaque relance : `Q.data()` renvoyait un nouvel objet à chaque appel → écritures perdues quand un code relisait Q.data() en cours de route. Désormais `Q.data()` met à jour et renvoie toujours le même objet.
+
+---
+
+## 8. PASSATION (fin de session du 28/11/2026) — à lire en premier
+
+**Roi-Marionnettiste (Seigneur de la Citadelle, `js/arena/boss5.js`) : jouable, mais visuel jugé « bâclé » par Axel.**
+- Fait : tête de clown d'horreur procédurale (texture peinte sur canevas : losanges noirs, coulures, sourire étalé, craquelures ; yeux injectés qui suivent le joueur ; paupières qui clignent ; mâchoire articulée avec 2 rangées de dents ; cheveux roux ; chapeau déchiré à grelots), moteur d'expressions `face.set(mood)` : `laugh` (rire synthétisé en WebAudio), `scream`, `stare` (tête penchée à 90°), `snarl` (fil coupé) ; tics de tête, tour de tête complet et cou qui s'allonge au dernier acte, craquelures lumineuses, bave. Humeurs branchées sur les attaques (table `MOOD` en fin de fabrique).
+- **À FAIRE (demandé par Axel) : refaire le modèle dans Blender** pour un rendu bien plus fin. Blender 4.3 est installé : `C:\Program Files\Blender Foundation\Blender 4.3\blender.exe` (testé en mode sans fenêtre : `blender -b -P script.py`).
+  Plan prévu :
+  1. Script Python Blender qui génère le roi en objets NOMMÉS séparés (pour garder les animations) : `Robe` (en lambeaux), `Torso` + `Arm_L/R` (modificateur Skin + Subdivision → corps organique maigre et voûté), `Ruff`, `Neck`, `Head` (crâne sculpté : orbites creusées, menton allongé, pommettes, bouche creusée par booléen), `Jaw`, `TeethUp`/`TeethLow`, `Nose`, `Hair` (métaballes), `Hat_Base` + `Horn_i_k` + `Bell_i`, `Hand_L/R` + `Finger_s_f` (un objet par doigt pour pouvoir les plier). Matériaux Principled (couleurs). Export GLB dans `models/marionnettiste.glb`.
+  2. Dans `boss5.js` : précharger le GLB avec `THREE.GLTFLoader` (`lib/GLTFLoader.js`) au chargement du script ; dans la fabrique, si le modèle est prêt, cloner la scène et remplacer les maillages procéduraux par les nœuds du GLB (mêmes groupes : `K`, `neck`, `head`, `jaw`, `upper`, `horns`, `hands`), sinon garder le procédural actuel en secours. Remettre la texture peinte du visage (`faceTex`) sur `Head` en recalculant des UV sphériques en JS (u = 0.25 + atan2(x, z)/2π, v = 0.5 + asin(y/r)/π). Garder les yeux procéduraux (texture + suivi du regard).
+  3. Faire pareil pour les armures-marionnettes (actuellement des boîtes).
+  4. Tester avec le panneau navigateur VISIBLE (sinon le jeu est en pause), caméra rapprochée via `S.cine` (voir l'historique : `s.cine = { at: tête, r: 7, ... }`).
+
+**Ensuite (ordre convenu avec Axel)** : Seigneur de la Grotte = La Bête des Profondeurs (ver de cristal sous le sol) ; puis Cimes (boss aérien sur des ponts), Forge (forgeron colossal), Néant (boss qui tord la réalité) ; puis les 8 colosses en mini-boss dans les courses ; pacte de difficulté ; domaine perso au village ; nouveaux monstres et raids.
+
+**Rappels techniques** : Axel a peu de crédits → petites étapes, toujours tester puis `git push` (le site est en ligne dès le push ; le push marche maintenant depuis le terminal). Incrémenter `?v=` dans index.html à chaque mise en ligne. Le serveur (`C:\Claude\backrooms-relay`, Render) doit être redéployé quand `server.js` change. Les fichiers ont des fins de ligne Windows (CRLF) : dans les scripts Node de remplacement, normaliser `\r\n` → `\n` avant de chercher.

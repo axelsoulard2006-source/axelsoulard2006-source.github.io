@@ -27,38 +27,120 @@
     const K = new THREE.Group(); root.add(K);
     K.add(mk(new THREE.ConeGeometry(3.2, 6.5, 10, 1, true), robe, { p: [0, -2.4, 0] }));              // grand manteau
     K.add(mk(H.lumpy(1, 1, 0.08, 501, 2.2, 2.0, 1.5), M.dark, { p: [0, 1.2, 0] }));                  // buste
-    K.add(mk(new THREE.TorusGeometry(2.4, 0.35, 6, 20), new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.9 }), { p: [0, 2.6, 0], r: [Math.PI / 2, 0, 0] }));   // fraise (col)
-    // tête de bouffon : grosse tête pâle, yeux énormes qui suivent le joueur, nez rond, sourire peint, chapeau à grelots
+    K.add(mk(new THREE.TorusGeometry(2.4, 0.35, 6, 20), new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.9 }), { p: [0, 2.15, 0], r: [Math.PI / 2, 0, 0], s: [0.9, 0.9, 0.8] }));   // fraise (col)
+    // ===== TÊTE DE CLOWN D'HORREUR (textures peintes, mâchoire, paupières, expressions) =====
     const L = c => new THREE.Color(c).convertSRGBToLinear();
-    const skin = new THREE.MeshStandardMaterial({ color: L('#f4ead8'), roughness: 0.55 }), white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, emissive: L('#ffffff'), emissiveIntensity: 0.15 });
-    const black = new THREE.MeshStandardMaterial({ color: 0x0a0608, roughness: 0.2 }), red = new THREE.MeshStandardMaterial({ color: L('#d82a3a'), roughness: 0.4 }), blush = new THREE.MeshBasicMaterial({ color: L('#ff7a8a'), transparent: true, opacity: 0.55 });
-    const hatA = new THREE.MeshStandardMaterial({ color: L('#6a2aa8'), roughness: 0.7, flatShading: true }), hatB = new THREE.MeshStandardMaterial({ color: L('#e8b83a'), roughness: 0.6, flatShading: true });
-    const bell = new THREE.MeshStandardMaterial({ color: L('#ffd76a'), roughness: 0.25, metalness: 0.9, emissive: L('#ffb020'), emissiveIntensity: 0.4 });
-    b.ownMats.push(skin, white, black, red, blush, hatA, hatB, bell);
-    const head = new THREE.Group(); head.position.y = 4.3; K.add(head);
-    head.add(mk(new THREE.SphereGeometry(1.55, 24, 18), skin, { s: [1, 1.08, 0.95] }));
-    const eyes = [-1, 1].map(s => {
-      const e = new THREE.Group(); e.position.set(s * 0.62, 0.3, 1.12); head.add(e);
-      e.add(mk(new THREE.SphereGeometry(0.58, 18, 14), white, { s: [1, 1.15, 0.6] }));
-      const pupil = new THREE.Group(); e.add(pupil);
-      pupil.add(mk(new THREE.SphereGeometry(0.27, 14, 10), black, { p: [0, 0, 0.3], s: [1, 1, 0.5] }));
-      pupil.add(mk(new THREE.SphereGeometry(0.08, 8, 6), white, { p: [0.09, 0.1, 0.44] }));   // reflet
-      e.add(mk(new THREE.BoxGeometry(0.9, 0.12, 0.12), black, { p: [0, 0.82, 0.05], r: [0, 0, s * 0.25] }));   // sourcils
-      return { e, pupil };
+    const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; b.ownMats.push({ dispose: () => t.dispose() }); return t; };
+    const frnd = BR.rngFrom(777);
+    // peau : blanc sale, craquelée, losanges noirs sur les yeux, coulures, rouge à lèvres étalé jusqu'aux joues (visage centré en u = 0.25)
+    const faceTex = canvasTex(1024, 512, (g, W, Hh) => {
+      g.fillStyle = '#e4ddcf'; g.fillRect(0, 0, W, Hh);
+      for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${90 + frnd() * 60},${80 + frnd() * 50},${70 + frnd() * 40},${0.04 + frnd() * 0.06})`; g.beginPath(); g.arc(frnd() * W, frnd() * Hh, 2 + frnd() * 14, 0, 7); g.fill(); }
+      const cx = W * 0.25, cy = Hh * 0.5;
+      // losanges noirs étirés sur les yeux + coulures
+      for (const s of [-1, 1]) {
+        const ex = cx + s * 58, ey = cy - 30;
+        g.fillStyle = '#120a0e'; g.beginPath(); g.moveTo(ex, ey - 95); g.lineTo(ex + 34, ey); g.lineTo(ex, ey + 120); g.lineTo(ex - 34, ey); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(110,8,16,0.9)'; for (let k = 0; k < 3; k++) { const x = ex + (k - 1) * 12 + s * 6; g.fillRect(x, ey + 30, 4, 70 + frnd() * 70); g.beginPath(); g.arc(x + 2, ey + 100 + frnd() * 60, 5, 0, 7); g.fill(); }
+      }
+      // sourire peint qui déborde jusqu'aux joues
+      g.strokeStyle = '#8a0a18'; g.lineWidth = 26; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - 150, cy + 30); g.quadraticCurveTo(cx, cy + 150, cx + 150, cy + 30); g.stroke();
+      g.strokeStyle = 'rgba(170,20,30,0.7)'; g.lineWidth = 12; g.beginPath(); g.moveTo(cx - 160, cy + 20); g.quadraticCurveTo(cx - 175, cy - 10, cx - 150, cy - 30); g.moveTo(cx + 160, cy + 20); g.quadraticCurveTo(cx + 175, cy - 10, cx + 150, cy - 30); g.stroke();
+      // craquelures
+      g.strokeStyle = 'rgba(40,30,30,0.75)'; g.lineWidth = 2;
+      for (let i = 0; i < 26; i++) { let x = cx + (frnd() - 0.5) * 360, y = cy + (frnd() - 0.5) * 300; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (frnd() - 0.5) * 40; y += (frnd() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); }
     });
-    head.add(mk(new THREE.SphereGeometry(0.3, 14, 10), red, { p: [0, -0.2, 1.48] }));                              // nez rond
-    head.add(mk(new THREE.TorusGeometry(0.62, 0.07, 6, 20, Math.PI), black, { p: [0, -0.55, 1.2], r: [0, 0, Math.PI] }));   // sourire peint
-    for (const s of [-1, 1]) { head.add(mk(new THREE.CircleGeometry(0.32, 14), blush, { p: [s * 1.0, -0.35, 1.28], r: [0, s * 0.55, 0] })); head.add(mk(new THREE.ConeGeometry(0.06, 0.5, 4), black, { p: [s * 0.62, -0.32, 1.5], r: [0, 0, s * 0.2] })); }   // joues + larmes peintes
-    // le chapeau : bandeau, trois cornes molles (violet / or) qui ballottent, grelots au bout
-    const crown = new THREE.Group(); crown.position.y = 1.15; head.add(crown);
-    crown.add(mk(new THREE.CylinderGeometry(1.42, 1.5, 0.45, 16), hatB));
+    // craquelures lumineuses (phase III) : texture émissive
+    const crackTex = canvasTex(1024, 512, (g, W, Hh) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, W, Hh); g.strokeStyle = '#ff2a1a'; g.lineWidth = 4; const cx = W * 0.25, cy = Hh * 0.5;
+      for (let i = 0; i < 18; i++) { let x = cx + (frnd() - 0.5) * 300, y = cy + (frnd() - 0.5) * 260; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (frnd() - 0.5) * 50; y += (frnd() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); }
+    });
+    // œil : jaune maladif, veines rouges, iris sang
+    const eyeTex = canvasTex(256, 256, (g, W) => {
+      const gr = g.createRadialGradient(W / 2, W / 2, 10, W / 2, W / 2, W / 2); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(0.7, '#e8d890'); gr.addColorStop(1, '#a08a50'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
+      g.strokeStyle = 'rgba(190,20,30,0.8)';
+      for (let i = 0; i < 22; i++) { const a = frnd() * 6.283; let r = W / 2, x = W / 2 + Math.cos(a) * r, y = W / 2 + Math.sin(a) * r; g.lineWidth = 1 + frnd() * 2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { r -= 14 + frnd() * 10; x = W / 2 + Math.cos(a + (frnd() - 0.5) * 0.4) * r; y = W / 2 + Math.sin(a + (frnd() - 0.5) * 0.4) * r; g.lineTo(x, y); } g.stroke(); }
+    });
+    const skin = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.75, emissiveMap: crackTex, emissive: L('#ff2a1a'), emissiveIntensity: 0 });
+    const flesh = new THREE.MeshStandardMaterial({ color: L('#d8cfc0'), roughness: 0.8 });
+    const eyeM = new THREE.MeshStandardMaterial({ map: eyeTex, roughness: 0.15, emissive: L('#ff3020'), emissiveIntensity: 0 });
+    const irisM = new THREE.MeshStandardMaterial({ color: L('#b8121a'), roughness: 0.2, emissive: L('#ff2010'), emissiveIntensity: 0.3 });
+    const black = new THREE.MeshStandardMaterial({ color: 0x050304, roughness: 0.4 }), socketM = new THREE.MeshBasicMaterial({ color: 0x0a0406 });
+    const toothM = new THREE.MeshStandardMaterial({ color: L('#e8dcb0'), roughness: 0.35 }), gumM = new THREE.MeshStandardMaterial({ color: L('#5a0a14'), roughness: 0.5 });
+    const throatM = new THREE.MeshBasicMaterial({ color: L('#3a0006') }), lipM = new THREE.MeshStandardMaterial({ color: L('#7a0612'), roughness: 0.3, metalness: 0.1 });
+    const noseM = new THREE.MeshStandardMaterial({ color: L('#9a1018'), roughness: 0.6, flatShading: true }), hairM = new THREE.MeshStandardMaterial({ color: L('#b8261a'), roughness: 0.9, flatShading: true });
+    const hatA = new THREE.MeshStandardMaterial({ color: L('#3a1a4a'), roughness: 0.9, flatShading: true }), hatB = new THREE.MeshStandardMaterial({ color: L('#8a7030'), roughness: 0.85, flatShading: true });
+    const bell = new THREE.MeshStandardMaterial({ color: L('#7a5a2a'), roughness: 0.6, metalness: 0.7 });
+    b.ownMats.push(skin, flesh, eyeM, irisM, black, socketM, toothM, gumM, throatM, lipM, noseM, hairM, hatA, hatB, bell);
+    // cou (s'allonge au dernier acte) puis la tête
+    const neck = new THREE.Group(); neck.position.y = 3.25; K.add(neck);
+    const neckMesh = mk(new THREE.CylinderGeometry(0.55, 0.7, 1, 10), flesh, { p: [0, 0.5, 0] }); neck.add(neckMesh);
+    const head = new THREE.Group(); head.position.y = 1.55; neck.add(head);
+    const skull = mk(new THREE.SphereGeometry(1.6, 40, 30), skin, { s: [1, 1.12, 0.98] }); head.add(skull);
+    // orbites creuses, yeux injectés, paupières
+    const eyes = [-1, 1].map(s => {
+      const e = new THREE.Group(); e.position.set(s * 0.6, 0.42, 1.18); e.rotation.y = s * 0.18; head.add(e);
+      e.add(mk(new THREE.CircleGeometry(0.62, 20), socketM, { p: [0, 0, 0.12], s: [1, 1.3, 1] }));
+      const ball = mk(new THREE.SphereGeometry(0.5, 24, 18), eyeM, { s: [1, 1.1, 0.75] }); e.add(ball);
+      const pupil = new THREE.Group(); e.add(pupil);
+      const iris = mk(new THREE.CircleGeometry(0.2, 18), irisM, { p: [0, 0, 0.39] }); pupil.add(iris);
+      const dot = mk(new THREE.CircleGeometry(0.07, 12), black, { p: [0, 0, 0.395] }); pupil.add(dot);
+      pupil.add(mk(new THREE.CircleGeometry(0.035, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), { p: [0.06, 0.07, 0.4] }));
+      // paupière supérieure : demi-coque de peau qui descend pour cligner
+      const lid = new THREE.Group(); e.add(lid);
+      lid.add(mk(new THREE.SphereGeometry(0.53, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), flesh, { s: [1.02, 1.12, 0.8] }));
+      const brow = mk(new THREE.BoxGeometry(0.95, 0.14, 0.18), black, { p: [0, 0.78, 0.2] }); e.add(brow);
+      return { s, e, ball, pupil, dot, lid, brow };
+    });
+    // nez rond craquelé
+    head.add(mk(H.lumpy(0.34, 1, 0.12, 530, 1, 0.95, 1), noseM, { p: [0, -0.05, 1.58] }));
+    // la bouche : mâchoire articulée, deux rangées de dents pointues, gorge rougeoyante, lèvres
+    const mouth = new THREE.Group(); mouth.position.set(0, -0.62, 1.05); head.add(mouth);
+    const throat = mk(new THREE.SphereGeometry(0.62, 18, 12), throatM, { s: [1.45, 0.55, 0.5], p: [0, -0.05, 0.1] }); mouth.add(throat);
+    const upper = new THREE.Group(); mouth.add(upper);
+    upper.add(mk(new THREE.TorusGeometry(0.88, 0.11, 6, 24, Math.PI), lipM, { r: [0, 0, 0], s: [1.15, 0.55, 1], p: [0, 0.02, 0.18] }));
+    for (let i = 0; i < 13; i++) { const a = Math.PI * (0.1 + 0.8 * i / 12), x = Math.cos(a) * 0.95, z = Math.sin(a) * 0.32 + 0.12; upper.add(mk(new THREE.ConeGeometry(0.075 + (i % 3 === 1 ? 0.03 : 0), 0.26 + (i % 4 === 0 ? 0.14 : 0), 5), toothM, { p: [x, -0.08, z], r: [Math.PI, 0, (x) * -0.1] })); }
+    const jaw = new THREE.Group(); jaw.position.set(0, 0.02, -0.25); mouth.add(jaw);       // charnière de la mâchoire
+    jaw.add(mk(new THREE.SphereGeometry(0.95, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), flesh, { s: [1.2, 0.7, 1], p: [0, -0.05, 0.28] }));
+    jaw.add(mk(new THREE.TorusGeometry(0.85, 0.1, 6, 24, Math.PI), lipM, { r: [0, 0, Math.PI], s: [1.12, 0.5, 1], p: [0, -0.06, 0.43] }));
+    for (let i = 0; i < 12; i++) { const a = Math.PI * (0.12 + 0.76 * i / 11), x = Math.cos(a) * 0.9, z = Math.sin(a) * 0.3 + 0.36; jaw.add(mk(new THREE.ConeGeometry(0.07 + (i % 3 === 0 ? 0.03 : 0), 0.24 + (i % 5 === 2 ? 0.12 : 0), 5), toothM, { p: [x, 0.02, z] })); }
+    jaw.add(mk(new THREE.BoxGeometry(1.6, 0.08, 0.5), gumM, { p: [0, -0.04, 0.3] }));
+    const mouthGlow = new THREE.PointLight(0xff2010, 0, 6, 2); mouthGlow.position.set(0, -0.1, 0.4); mouth.add(mouthGlow);
+    // cheveux roux en touffes ébouriffées
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) head.add(mk(H.lumpy(0.42, 0, 0.5, 540 + i + (s > 0 ? 20 : 0), 1, 1, 1), hairM, { p: [s * (1.35 + frnd() * 0.45), 0.2 + (i - 4) * 0.16 + frnd() * 0.2, -0.25 - frnd() * 0.6] }));
+    // chapeau de bouffon déchiré, grelots rouillés (crown = le chapeau)
+    const crown = new THREE.Group(); crown.position.y = 1.35; head.add(crown);
+    crown.add(mk(new THREE.CylinderGeometry(1.48, 1.58, 0.5, 18), hatB));
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; crown.add(mk(new THREE.ConeGeometry(0.16, 0.42, 3), hatB, { p: [Math.sin(a) * 1.55, -0.38, Math.cos(a) * 1.55], r: [Math.PI, 0, 0] })); }   // franges déchirées
     const horns = [-1, 0, 1].map((s, i) => {
-      const h = new THREE.Group(); h.position.set(s * 0.75, 0.2, s ? 0 : -0.2); h.rotation.z = -s * 0.9; h.rotation.x = s ? 0 : -0.5; crown.add(h);
+      const h = new THREE.Group(); h.position.set(s * 0.8, 0.2, s ? 0 : -0.25); h.rotation.z = -s * 0.95; h.rotation.x = s ? 0 : -0.55; crown.add(h);
       let par = h; const segs = [];
-      for (let k = 0; k < 4; k++) { const sg = new THREE.Group(); sg.position.y = k ? 0.55 : 0; par.add(sg); sg.add(mk(new THREE.CylinderGeometry(0.42 - k * 0.09, 0.5 - k * 0.09, 0.62, 10), (i + k) % 2 ? hatA : hatB, { p: [0, 0.3, 0] })); par = sg; segs.push(sg); }
-      const tip = mk(new THREE.SphereGeometry(0.2, 10, 8), bell, { p: [0, 0.68, 0] }); par.add(tip);
+      for (let k = 0; k < 5; k++) { const sg = new THREE.Group(); sg.position.y = k ? 0.5 : 0; par.add(sg); sg.add(mk(new THREE.CylinderGeometry(0.4 - k * 0.075, 0.48 - k * 0.075, 0.58, 9), (i + k) % 2 ? hatA : hatB, { p: [0, 0.29, 0] })); par = sg; segs.push(sg); }
+      const tip = mk(new THREE.SphereGeometry(0.19, 10, 8), bell, { p: [0, 0.62, 0] }); par.add(tip);
       return { segs, s };
     });
+    // ===== le rire synthétisé (pas de fichier son : WebAudio) =====
+    const laughSound = (pitch, n) => {
+      const ctx = BR.Audio && BR.Audio.ctx && BR.Audio.ctx(), bus = BR.Audio && BR.Audio.bus && BR.Audio.bus(); if (!ctx || !bus) return;
+      const t0 = ctx.currentTime + 0.02; n = n || 7;
+      for (let i = 0; i < n; i++) {
+        const st = t0 + i * (0.13 + Math.random() * 0.03), f0 = (pitch || 1) * (230 - i * 9 + Math.random() * 30);
+        const o = ctx.createOscillator(), o2 = ctx.createOscillator(), bp = ctx.createBiquadFilter(), bp2 = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(f0 * 1.25, st); o.frequency.exponentialRampToValueAtTime(f0 * 0.8, st + 0.11); o2.frequency.setValueAtTime(f0 * 0.5, st);
+        bp.type = 'bandpass'; bp.frequency.value = 750 + Math.random() * 120; bp.Q.value = 5; bp2.type = 'bandpass'; bp2.frequency.value = 1500; bp2.Q.value = 7;
+        g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.22, st + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.12);
+        o.connect(bp); o.connect(bp2); o2.connect(bp); bp.connect(g); bp2.connect(g); g.connect(bus);
+        o.start(st); o2.start(st); o.stop(st + 0.14); o2.stop(st + 0.14);
+      }
+    };
+    // ===== moteur d'expressions =====
+    const face = { mouth: 0, wantMouth: 0.05, brow: 0, wantBrow: 0.2, tilt: 0, wantTilt: 0, turn: 0, blinkT: 2, blink: 0, wide: 0, mood: null, moodT: 0, jerkT: 2.5, jerk: new V3(), spin: 0, glow: 0, neckK: 0 };
+    face.set = (m, dur) => {
+      face.mood = m; face.moodT = dur || 1.4;
+      if (m === 'laugh') laughSound(1, 8);
+      if (m === 'scream') { A.sfx('roar', { rate: 1.6, g: 0.5 }); }
+      if (m === 'snarl') { laughSound(0.6, 3); }
+    };
     const light = new THREE.PointLight(VIOLET, 3, 30, 2); light.position.set(0, 2, 2); K.add(light);
     // les mains (longs doigts d'où partent les fils)
     const hands = [-1, 1].map(s => {
@@ -100,7 +182,7 @@
     // ---------- fils coupés ----------
     const cutFx = p => {
       const c = p.knot.position.clone(); S.fx.burst(c, { n: 50, color: VIOLET, speed: 12, life: 0.7, world: true }); S.fx.flash(c, { color: VIOLET, r: 3, life: 0.3, intensity: 7 });
-      A.sfx('break', { g: 0.9 }); A.shake(0.5); BR.Arena.banner('FIL COUPÉ !', 'L\'armure s\'effondre — le roi vacille', 1.4, 'gold');
+      A.sfx('break', { g: 0.9 }); A.shake(0.5); face.set('snarl', 1.6); BR.Arena.banner('FIL COUPÉ !', 'L\'armure s\'effondre — le roi vacille', 1.4, 'gold');
     };
     const dmg0 = b.damage;
     b.damage = function (i, dmg, posture, src, opt) {
@@ -130,11 +212,56 @@
       const descend = b.stage >= 3 && !b.dead;
       root.position.set(b.vp.x, 0, b.vp.z); root.rotation.y = b.vy; root.scale.setScalar(b.sc * 0.8);   // la salle du trône a un plafond (~11 m)
       K.position.y = (descend ? 4.6 : 5.4) + Math.sin(b.t * 0.8) * 0.3 + (b.airY || 0) - (b.broken > 0 ? 2 : 0);
-      head.rotation.y = Math.sin(b.t * 0.5) * 0.25; head.rotation.z = Math.sin(b.t * 0.7) * 0.08;
-      // cornes du chapeau qui ballottent (chaque segment plie un peu plus : effet tissu mou)
-      horns.forEach((h, i) => h.segs.forEach((sg, k) => { if (!k) return; sg.rotation.z = -h.s * 0.32 + Math.sin(b.t * 3 + i * 1.7 + k) * 0.14; sg.rotation.x = (h.s ? 0 : -0.3) + Math.sin(b.t * 2.4 + i * 2 + k) * 0.1; }));
-      // les gros yeux suivent la cible
-      { const tp = b.targetPos(); eyes.forEach(E => { const lp = E.e.worldToLocal(new V3(tp.x, 1.5, tp.z)); lp.z = Math.max(0.5, lp.z); lp.normalize(); E.pupil.position.set(lp.x * 0.24, lp.y * 0.24, 0); }); }
+      // ===== visage : humeurs, clignements, tics, regard =====
+      const F = face, lastAct = b.stage >= 3;
+      F.moodT = Math.max(0, F.moodT - dt); if (F.moodT <= 0) F.mood = null;
+      const m = F.mood;
+      // cibles selon l'humeur
+      let wm = lastAct ? 0.18 : 0.06, wb = 0.15, wTilt = Math.sin(b.t * 0.45) * 0.22, wide = 0;
+      if (m === 'laugh') { wm = 0.35 + Math.abs(Math.sin(b.t * 22)) * 0.55; wb = 0.6; wTilt = Math.sin(b.t * 9) * 0.25; }
+      else if (m === 'scream') { wm = 1.25; wb = 1; wide = 1; wTilt = 0; }
+      else if (m === 'stare') { wm = 0.02; wb = -0.6; wTilt = 1.35; wide = 0.6; }
+      else if (m === 'snarl') { wm = 0.32; wb = -1; wTilt = (Math.random() - 0.5) * 0.3; }
+      if (b.dead) { wm = 0.9; wTilt = 0.9; }
+      F.mouth += (wm - F.mouth) * Math.min(1, dt * (m === 'laugh' ? 30 : 9)); F.brow += (wb - F.brow) * Math.min(1, dt * 8); F.wide += (wide - F.wide) * Math.min(1, dt * 8);
+      F.tilt += (wTilt - F.tilt) * Math.min(1, dt * (m === 'stare' ? 1.6 : 5));
+      // tics : la tête claque brusquement de côté puis revient (plus souvent au dernier acte)
+      F.jerkT -= dt; if (F.jerkT <= 0 && !m) { F.jerkT = (lastAct ? 0.8 : 1.8) + Math.random() * 2.5; F.jerk.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.7); if (Math.random() < 0.5) A.sfx('break', { g: 0.12, rate: 2.2 }); }
+      F.jerk.multiplyScalar(Math.exp(-dt * 9));
+      // au dernier acte : la tête fait parfois un tour complet (« exorciste »)
+      if (lastAct && !m && F.spin <= 0 && Math.random() < dt * 0.06) { F.spin = 1; laughSound(0.75, 5); }
+      const spinA = F.spin > 0 ? (1 - F.spin) * Math.PI * 2 : 0; if (F.spin > 0) F.spin = Math.max(0, F.spin - dt * 0.9);
+      head.rotation.set(F.jerk.x - F.mouth * 0.12, Math.sin(b.t * 0.5) * 0.2 + F.jerk.y + spinA, F.tilt + F.jerk.z);
+      // cou qui s'allonge et ondule au dernier acte
+      F.neckK += ((lastAct ? 1 : 0) - F.neckK) * Math.min(1, dt * 0.8);
+      neckMesh.scale.y = 1 + F.neckK * 2.6; neckMesh.position.y = 0.5 * neckMesh.scale.y; head.position.y = 1.55 + F.neckK * 2.6;
+      neck.rotation.z = Math.sin(b.t * 1.3) * 0.18 * F.neckK; neck.rotation.x = Math.sin(b.t * 0.9) * 0.12 * F.neckK + (m === 'scream' ? 0.35 : 0);
+      // mâchoire et lèvres
+      jaw.rotation.x = F.mouth * 0.95; throat.scale.set(1.45, 0.55 + F.mouth * 1.3, 0.5); upper.position.y = F.mouth * 0.08;
+      F.glow += (((lastAct ? 1 : 0) + (m === 'scream' || m === 'snarl' ? 1 : 0)) - F.glow) * Math.min(1, dt * 4);
+      mouthGlow.intensity = 0.6 + F.mouth * 3 + F.glow * 2;
+      skin.emissiveIntensity = F.neckK * (0.8 + Math.sin(b.t * 5) * 0.4);
+      // yeux : clignements rapides, regard qui suit la cible avec des saccades, pupilles qui rétrécissent quand il s'énerve
+      F.blinkT -= dt; if (F.blinkT <= 0) { F.blinkT = 1.5 + Math.random() * 4; F.blink = 1; }
+      F.blink = Math.max(0, F.blink - dt * 7);
+      const closed = F.blink > 0 ? Math.sin(F.blink * Math.PI) : 0;
+      const tp = b.targetPos();
+      eyes.forEach((E, i) => {
+        const lp = E.e.worldToLocal(new V3(tp.x, 1.5, tp.z)); lp.z = Math.max(0.5, lp.z); lp.normalize();
+        const twitch = Math.random() < dt * 3 ? (Math.random() - 0.5) * 0.12 : 0;
+        E.pupil.position.set(lp.x * 0.22 + twitch, lp.y * 0.22, 0);
+        const k = 1 - F.wide * 0.45 - F.glow * 0.25; E.dot.scale.setScalar(Math.max(0.35, k)); E.pupil.scale.setScalar(1 + F.wide * 0.1);
+        E.ball.scale.set(1 + F.wide * 0.18, 1.1 + F.wide * 0.25, 0.75);
+        // paupière : descend pour cligner, mi-close quand il grogne, relevée quand il hurle
+        const lidOpen = m === 'snarl' ? 0.55 : m === 'scream' || m === 'stare' ? -0.25 : 0.15;
+        E.lid.rotation.x = -0.25 + lidOpen * 0.6 + closed * 1.55; E.lid.visible = closed > 0.05 || lidOpen > 0.1;
+        E.brow.rotation.z = E.s * (-F.brow * 0.45); E.brow.position.y = 0.78 + F.brow * 0.12;
+        eyeM.emissiveIntensity = F.glow * 1.6; irisM.emissiveIntensity = 0.3 + F.glow * 2.5;
+      });
+      // bave au dernier acte
+      if (lastAct && Math.random() < dt * 4) S.fx.spark(mouth.localToWorld(new V3((Math.random() - 0.5) * 0.8, -0.3, 0.5)), new V3(0, -3, 0), { color: 0x9a1018, life: 0.8, size: 0.25, size1: 0.05, grav: 10, world: true });
+      // cornes du chapeau qui ballottent
+      horns.forEach((h, i) => h.segs.forEach((sg, k) => { if (!k) return; sg.rotation.z = -h.s * 0.34 + Math.sin(b.t * 3 + i * 1.7 + k) * 0.14 + (m === 'laugh' ? Math.sin(b.t * 20 + k) * 0.12 : 0); sg.rotation.x = (h.s ? 0 : -0.3) + Math.sin(b.t * 2.4 + i * 2 + k) * 0.1; }));
       hands.forEach((h, k) => { h.g.position.y = 1.2 + Math.sin(b.t * 2.2 + k * 2) * 0.35 + (h.lift || 0); h.g.rotation.x = Math.sin(b.t * 1.7 + k) * 0.25 - (h.pull || 0); });
       light.intensity = 2.6 + Math.sin(b.t * 2) * 0.6;
       pups.forEach((p, idx) => {
@@ -302,6 +429,8 @@
       } };
       return inst;
     };
+    const MOOD = { charge: 'stare', trio: 'laugh', cordes: 'laugh', lustres: 'scream', ballet: 'laugh', liens: 'stare', pantin: 'laugh', main: 'scream', projecteurs: 'stare', _evo: 'scream' };
+    Object.keys(MOOD).forEach(id => { const fn = b.attacks[id]; if (!fn) return; b.attacks[id] = (P, r) => { try { face.set(MOOD[id], id === 'ballet' ? 2.4 : id === 'liens' || id === 'projecteurs' ? 2.6 : 1.5); } catch (e) { /* visuel seulement */ } return fn(P, r); }; });
     return b;
   }
   AB.register('marionnettiste', marionnettiste);
