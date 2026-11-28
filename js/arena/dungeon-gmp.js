@@ -299,7 +299,7 @@
     start(P) {
       const D = P.data, S = P.S;
       const mt = (BR.Asc && BR.Asc.me && BR.Asc.me() && BR.Asc.me().meta) || {};
-      P.hud = quizHud(S); P.score = 0; P.k = -1; P.phase = 'intro'; P.pt = 5.5; P.QT = 15 + (mt.savoir || 0);
+      P.hud = quizHud(S); P.score = 0; P.k = -1; P.phase = 'intro'; P.pt = 5.5; P.QT = (15 + (mt.savoir || 0)) * 0.5;   // temps de réponse divisé par 2
       P.prof = professor(S.scene, new V3(0, 7.2, S.env.layout.hz - 1.6));
       S.env.addSpot(0, 8, S.env.layout.hz - 6, L('#ffe2b0'), 3.2, { dist: 16 });
       P.prof.g.rotation.y = Math.PI;   // il regarde vers la salle (vers le sud)
@@ -322,11 +322,23 @@
       let sel = -1; D.plates.forEach((p, i) => { if (Math.abs(me.pos.x - p.x) < 2.3 && Math.abs(me.pos.z - p.z) < 2.3) sel = i; });
       P.sel = sel;
       P.pt -= dt;
-      if (P.phase === 'intro' && P.pt <= 0) next(P);
+      // en multi, c'est l'hôte qui donne le tempo (les questions tombent en même temps pour tous) ; les autres n'avancent seuls qu'en secours (message perdu)
+      const lead = !S.net || S.isHost, late = lead ? 0 : -1.5;
+      if (P.phase === 'intro' && P.pt <= late) { next(P); if (lead) P.send({ e: 'oral', ph: 'q', k: P.k }); }
       else if (P.phase === 'q') {
-        P.hud.show(D.qs[P.k], sel, P.pt, P.QT, 'Question ' + (P.k + 1) + ' / ' + D.qs.length);
-        if (P.pt <= 0) judge(P, sel);
-      } else if (P.phase === 'res' && P.pt <= 0) { if (P.k + 1 >= D.qs.length) finish(P); else next(P); }
+        P.hud.show(D.qs[P.k], sel, Math.max(0, P.pt), P.QT, 'Question ' + (P.k + 1) + ' / ' + D.qs.length);
+        if (P.pt <= late) { judge(P, sel); if (lead) P.send({ e: 'oral', ph: 'res', k: P.k }); }
+      } else if (P.phase === 'res' && P.pt <= late) { if (P.k + 1 >= D.qs.length) finish(P); else { next(P); if (lead) P.send({ e: 'oral', ph: 'q', k: P.k }); } }
+    },
+    // chez les autres joueurs : on se cale sur le tempo de l'hôte (sans rejouer une étape déjà faite)
+    net(P, from, d) {
+      if (d.e !== 'oral' || P.solved || P.S.isHost || typeof d.k !== 'number') return;
+      const me = P.S.me, mySel = () => { let sel = -1; P.data.plates.forEach((p, i) => { if (Math.abs(me.pos.x - p.x) < 2.3 && Math.abs(me.pos.z - p.z) < 2.3) sel = i; }); return sel; };
+      if (d.ph === 'q' && (d.k > P.k || P.phase !== 'q')) {
+        if (P.phase === 'q' && d.k > P.k) judge(P, mySel());
+        while (P.k < d.k - 1) P.k++;
+        if (P.k < d.k) next(P);
+      } else if (d.ph === 'res' && d.k === P.k && P.phase === 'q') judge(P, mySel());
     },
     dispose(P) { if (P.hud) P.hud.dispose(); if (P.prof) P.prof.dispose();  (P.pads || []).forEach(pd => { P.S.scene.remove(pd.m); pd.m.geometry.dispose(); pd.m.material.dispose(); pd.tex.dispose(); }); if (P.board) P.board.dispose(); if (P.sign) P.sign.dispose(); },
   };

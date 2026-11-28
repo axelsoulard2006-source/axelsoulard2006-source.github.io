@@ -807,12 +807,32 @@
       // séparation (les serviteurs ne s'empilent pas)
       let sx = 0, sz = 0;
       for (const o of alive) { if (o === a) continue; const dx = a.pos.x - o.pos.x, dz = a.pos.z - o.pos.z, dd = Math.hypot(dx, dz), m = (a.r + o.r) * 1.1; if (dd < m && dd > 1e-3) { sx += dx / dd * (m - dd); sz += dz / dd * (m - dd); } }
-      a.pos.x += (dir.x * mv * sp) * dt + sx * dt * 4; a.pos.z += (dir.z * mv * sp) * dt + sz * dt * 4;
+      // anti-blocage : en contournement, on avance en biais (le côté alterne à chaque essai)
+      const d0 = d, px0 = a.pos.x, pz0 = a.pos.z;
+      let mx = dir.x, mz = dir.z;
+      if (a.detourT > 0 && mv) { a.detourT -= dt; const an = a.side * 1.25, cs = Math.cos(an), sn = Math.sin(an); mx = dir.x * cs - dir.z * sn; mz = dir.x * sn + dir.z * cs; }
+      a.pos.x += (mx * mv * sp) * dt + sx * dt * 4; a.pos.z += (mz * mv * sp) * dt + sz * dt * 4;
       const [cx, cz] = H.clampR(a.pos.x, a.pos.z, A.arenaR - 0.8); a.pos.x = cx; a.pos.z = cz;
       // contourne le décor : repoussé hors de l'obstacle et glisse le long de son bord
       const obs = BR.Arena.obstacles ? BR.Arena.obstacles() : null;
       if (obs) for (const o of obs) { const dx = a.pos.x - o.x, dz = a.pos.z - o.z, dd = Math.hypot(dx, dz), m = o.r + a.r * 0.8; if (dd < m && dd > 1e-3) { a.pos.x = o.x + dx / dd * m; a.pos.z = o.z + dz / dd * m; const tx = -dz / dd, tz = dx / dd, s = Math.sign(tx * dir.x + tz * dir.z) || 1; a.pos.x += tx * s * sp * dt * 0.8; a.pos.z += tz * s * sp * dt * 0.8; } }
       a.moving = mv !== 0;
+      // bloqué (escaliers, coins du décor) : il n'avance plus vers sa cible malgré ses efforts
+      if (mv === 1 && d0 > 3.5) {
+        const moved = Math.hypot(a.pos.x - px0, a.pos.z - pz0), closer = d0 - Math.hypot(tg.pos.x - a.pos.x, tg.pos.z - a.pos.z);
+        if (closer < sp * dt * 0.25 && !(a.detourT > 0)) a.stuckT = (a.stuckT || 0) + dt; else a.stuckT = Math.max(0, (a.stuckT || 0) - dt * 0.5);
+        if (closer > sp * dt * 0.6 && !(a.detourT > 0)) a.stuckN = Math.max(0, (a.stuckN || 0) - dt * 0.5);
+        if (a.stuckT > 0.7) { a.stuckT = 0; a.stuckN = (a.stuckN || 0) + 1; a.side = a.side ? -a.side : (b.rng() < 0.5 ? -1 : 1); a.detourT = 0.8 + 0.4 * a.stuckN; }
+        // toujours coincé après 4 contournements : il s'enfouit et ressort près de sa cible
+        if (a.stuckN >= 4 && moved < 9) {
+          a.stuckN = 0; a.detourT = 0;
+          S.fx.burst(new V3(a.pos.x, 0.3, a.pos.z), { n: 24, color: 0x5a4e40, kind: 'smoke', speed: 4, up: 0.8, life: 0.9, size: 1, size1: 2, grav: -0.5, drag: 2 });
+          const an = b.rng() * 6.283, rr = 5 + b.rng() * 3, [nx, nz] = H.clampR(tg.pos.x + Math.cos(an) * rr, tg.pos.z + Math.sin(an) * rr, A.arenaR - 1.5);
+          a.pos.x = nx; a.pos.z = nz;
+          if (obs) for (const o of obs) { const dx = a.pos.x - o.x, dz = a.pos.z - o.z, dd = Math.hypot(dx, dz), m = o.r + a.r; if (dd < m && dd > 1e-3) { a.pos.x = o.x + dx / dd * m; a.pos.z = o.z + dz / dd * m; } }
+          S.fx.burst(new V3(a.pos.x, 0.3, a.pos.z), { n: 24, color: 0x5a4e40, kind: 'smoke', speed: 4, up: 0.8, life: 0.9, size: 1, size1: 2, grav: -0.5, drag: 2 });
+        }
+      } else { a.stuckT = 0; }
     }
 
     /* ---------- attaques (rejouées chez tous) ---------- */

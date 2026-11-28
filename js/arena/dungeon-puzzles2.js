@@ -361,48 +361,78 @@
      ===================================================================== */
   DG.PUZZLES.dalles = {
     n: 'Le chemin piégé', d: 'Mémorise le chemin sûr au-dessus du vide', win: 'CHEMIN TROUVÉ', winSub: 'Mémoire et sang-froid',
-    hint: 'Énigme : le chemin sûr s\'illumine quelques secondes au début (et quand tu tires le levier). Les autres dalles s\'effondrent !',
+    hint: 'Énigme : une lumière parcourt le chemin sûr quand tout le monde est sur la berge (et quand tu tires le levier). Les autres dalles s\'effondrent !',
     layout(B, room, rng) {
-      const W = 28, Lz = 54, hx = 14, hz = 27, Lr = rect(B, W, Lz, { floor: false });
-      const NC = 5, NR = 8, s = 4.2, x0 = -(NC - 1) / 2 * s, z0 = -hz + 9 + s / 2, zEnd = -hz + 9 + NR * s;
+      // 13 rangées de dalles (5 colonnes) entre deux berges
+      const NC = 5, NR = 13, s = 4.2, W = 28, Lz = 18 + NR * s + 3, hx = 14, hz = Lz / 2, Lr = rect(B, W, Lz, { floor: false });
+      const x0 = -(NC - 1) / 2 * s, z0 = -hz + 9 + s / 2, zEnd = -hz + 9 + NR * s;
       B.floorRect(-hx, -hz, hx, -hz + 9); B.floorRect(-hx, zEnd, hx, hz);
       B.box('dark', 0, -40, 0, W, 2, Lz - 18);
-      // chemin : on avance d'une ligne, avec des pas de côté
-      let c = Math.floor(rng() * NC); const safe = new Set();
-      for (let r = 0; r < NR; r++) { safe.add(c + ',' + r); if (r < NR - 1 && rng() < 0.6) { const nc = Math.max(0, Math.min(NC - 1, c + (rng() < 0.5 ? -1 : 1))); safe.add(nc + ',' + r); c = nc; } }
+      // chemin sinueux : à chaque rangée, souvent un long pas de côté (1 à 3 colonnes), parfois un zigzag aller-retour
+      let c = Math.floor(rng() * NC), prevDir = 0; const safe = new Set(), path = [];
+      const add = (cc, r) => { const k = cc + ',' + r; if (!safe.has(k)) { safe.add(k); path.push([cc, r]); } };
+      for (let r = 0; r < NR; r++) {
+        add(c, r);
+        if (r < NR - 1 && rng() < 0.8) {
+          let dir = rng() < 0.5 ? -1 : 1; if (dir === prevDir && rng() < 0.6) dir = -dir;   // préfère changer de sens : zigzags
+          const span = 1 + Math.floor(rng() * 3);
+          for (let k = 0; k < span; k++) { const nc = c + dir; if (nc < 0 || nc >= NC) break; c = nc; add(c, r); }
+          prevDir = dir;
+        }
+      }
       const tiles = [];
       for (let r = 0; r < NR; r++) for (let cc = 0; cc < NC; cc++) {
         const x = x0 + cc * s, z = z0 + r * s, ok = safe.has(cc + ',' + r);
         const m = new THREE.Mesh(BOX, B.mats.trim); m.scale.set(s - 0.08, 0.6, s - 0.08); m.position.set(x, -0.3, z); m.castShadow = true; m.receiveShadow = true; B.g.add(m);
         const sol = B.solid(x, z, s / 2, s / 2, 0, -0.6, 0, { crumble: !ok });
-        tiles.push({ x, z, ok, m, s: sol, fall: 0 });
+        tiles.push({ x, z, ok, m, s: sol, fall: 0, cc, r });
       }
-      // bords du gouffre sur les côtés : rien ; sortie et entrée = berges
       Lr.rewardAt = new V3(0, 0, hz - 5.5); Lr.rewardW = 12;
-      Lr.data = { tiles, goalZ: zEnd + 0.8, leverAt: new V3(-9, 0, -hz + 5) };
+      Lr.data = { tiles, path: path.map(([cc, r]) => tiles.find(T => T.cc === cc && T.r === r)), gridZ0: z0 - s / 2, goalZ: zEnd + 0.8, hx, hz, leverAt: new V3(-9, 0, -hz + 5) };
       return Lr;
     },
     start(P) {
       const D = P.data, S = P.S;
-      P.sign = signAt(P, [{ t: 'LE CHEMIN PIÉGÉ', s: 64, c: '#ffd76a' }, { t: 'Un seul chemin tient.', s: 44 }, { t: 'Le levier le montre à nouveau.', s: 38, c: '#cfc2a0' }]);
-      P.glowM = new THREE.MeshBasicMaterial({ color: L('#7dff9a').multiplyScalar(1.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-      P.glows = D.tiles.filter(T => T.ok).map(T => { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), P.glowM); m.rotation.x = -Math.PI / 2; m.position.set(T.x, 0.03, T.z); S.scene.add(m); return m; });
-      P.show = 4.5; P.cool = 0;
+      P.sign = signAt(P, [{ t: 'LE CHEMIN PIÉGÉ', s: 64, c: '#ffd76a' }, { t: 'Une lumière trace le seul chemin.', s: 40 }, { t: 'Tout le monde sur la berge d\'abord !', s: 36, c: '#cfc2a0' }]);
+      // une lueur par dalle du chemin (matériau propre : la lumière les allume une par une)
+      P.glows = D.path.map(T => { const mt = new THREE.MeshBasicMaterial({ color: L('#7dff9a').multiplyScalar(1.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }); const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), mt); m.rotation.x = -Math.PI / 2; m.position.set(T.x, 0.06, T.z); S.scene.add(m); return m; });
+      P.ready = false;   // le chemin ne s'affiche qu'une fois tout le monde arrivé sur la berge
+      P.show = 0; P.showDur = 0; P.cool = 0;
       P.lv = DG.lever(S.scene, D.leverAt.clone(), 0, '#7dff9a');
-      P.use({ id: 'show', title: 'Levier de la vérité', pos: D.leverAt.clone(), r: 2, col: '#7dff9a', label: () => P.cool > 0 ? 'Le mécanisme se recharge…' : 'Montrer le chemin', act() { if (P.cool > 0) return; P.show = 3; P.cool = 9; P.lv.set(!P.lv.on); BR.Audio.fx('reveal', { g: 0.5 }); } });
+      const anyoneOnGrid = () => [...S.fighters.values()].some(f => f.team === S.me.team && f.alive && f.kind !== 'summon' && f.pos.z > D.gridZ0 - 0.2 && f.pos.z < D.goalZ);
+      P.use({ id: 'show', title: 'Levier de la vérité', pos: D.leverAt.clone(), r: 2, col: '#7dff9a',
+        label: () => !P.ready ? 'Attends que tout le monde soit arrivé' : P.cool > 0 ? 'Le mécanisme se recharge…' : 'Montrer le chemin (personne sur les dalles)',
+        act() {
+          if (!P.ready || P.cool > 0 || P.show > 0) return;
+          if (anyoneOnGrid()) { P.say('Le levier ne marche que si personne n\'est sur les dalles.'); BR.Audio.ui('error'); return; }
+          startShow(P, 5); P.cool = 10; P.lv.set(!P.lv.on); BR.Audio.fx('reveal', { g: 0.5 });
+        } });
+      P.anyoneOnGrid = anyoneOnGrid;
     },
     update(P, dt, t) {
       const D = P.data, S = P.S, me = S.me;
+      // tout le monde (vivant) sur la berge de départ ? → la lumière parcourt le chemin
+      if (!P.ready) {
+        const team = [...S.fighters.values()].filter(f => f.team === me.team && f.alive && f.kind !== 'summon');
+        const onBank = f => Math.abs(f.pos.x) < D.hx && f.pos.z > -D.hz && f.pos.z < D.gridZ0;
+        if (team.length && team.every(onBank)) { P.ready = true; startShow(P, 6); P.banner('MÉMORISE LE CHEMIN', 'Une lumière trace le seul passage sûr', 1.8); }
+        else if (!P.waitSaid && t > 3) { P.waitSaid = true; P.say('Le chemin se révélera quand tout le monde sera sur la berge.'); }
+      }
       P.show = Math.max(0, P.show - dt); P.cool = Math.max(0, P.cool - dt);
-      P.glowM.opacity = Math.min(1, P.show) * (0.55 + Math.sin(t * 8) * 0.2);
+      // la lumière avance le long du chemin (traîne de 3 dalles) : il faut retenir l'ordre, pas une forme
+      const n = P.glows.length, head = P.showDur > 0 ? (1 - P.show / P.showDur) * (n + 3) : -9;
+      P.glows.forEach((m, i) => { const d = head - i; m.material.opacity = P.show > 0 && d >= 0 && d < 3 ? (1 - d / 3) * (0.7 + Math.sin(t * 10) * 0.15) : 0; });
+      // barrière invisible au bord des dalles : fermée tant que le chemin n'est pas montré en entier
+      if ((!P.ready || P.show > 0) && me.pos.z > D.gridZ0 - 0.6 && me.pos.z < D.gridZ0 + 1.2 && me.pos.y > -0.5) { me.pos.z = D.gridZ0 - 0.6; if (me.vel) me.vel.z = Math.min(0, me.vel.z); }
       D.tiles.forEach(T => {
         if (T.ok) return;
         const on = me.gs === T.s && me.pos.y - (me.gy || 0) < 0.1;
         if (T.fall > 0) { T.fall += dt; T.m.position.y = -0.3 - T.fall * T.fall * 20; if (T.fall > 2.5) { T.fall = 0; T.s.off = false; T.m.position.y = -0.3; T.m.visible = true; } else if (T.fall > 1) T.m.visible = false; }
         else if (on) { T.fall = 0.001; T.s.off = true; BR.Audio.fx('land', { g: 0.6, rate: 0.6 }); S.fx.burst(new V3(T.x, 0, T.z), { n: 20, color: 0x8a8070, speed: 4, life: 0.6 }); }
       });
-      if (!P.solved && me.alive && me.pos.z > D.goalZ && me.pos.y > -1 && isFinite(me.gy == null ? 0 : me.gy)) P.solve(1);
+      if (!P.solved && P.ready && me.alive && me.pos.z > D.goalZ && me.pos.y > -1 && isFinite(me.gy == null ? 0 : me.gy)) P.solve(1);
     },
-    dispose(P) { const S = P.S; (P.glows || []).forEach(m => { S.scene.remove(m); m.geometry.dispose(); }); if (P.glowM) P.glowM.dispose(); if (P.lv) P.lv.dispose(); if (P.sign) P.sign.dispose(); },
+    dispose(P) { const S = P.S; (P.glows || []).forEach(m => { S.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); if (P.lv) P.lv.dispose(); if (P.sign) P.sign.dispose(); },
   };
+  function startShow(P, dur) { P.show = dur; P.showDur = dur; }
 })();

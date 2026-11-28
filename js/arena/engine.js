@@ -535,7 +535,7 @@
     const r = Math.hypot(f.pos.x, f.pos.z), Rm = R_ARENA();
     if (S.env && S.env.confine) S.env.confine(f);
     else if (r > Rm) { f.pos.x *= Rm / r; f.pos.z *= Rm / r; }
-    if (S.boss) for (const b of S.boss.blockers()) {
+    if (S.boss && !S.boss.dead) for (const b of S.boss.blockers()) {   // un boss mort ne bloque plus le passage
       if (f.pos.y > b.h) continue;
       const dx = f.pos.x - b.x, dz = f.pos.z - b.z, d = Math.hypot(dx, dz);
       if (d < b.r && d > 1e-4) { f.pos.x = b.x + dx / d * b.r; f.pos.z = b.z + dz / d * b.r; }
