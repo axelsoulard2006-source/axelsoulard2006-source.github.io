@@ -568,7 +568,7 @@
     let html = '';
     if (pendingRep) {
       const M = Q.me();
-      html = `<div class="ap-card rep"><div class="ap-h">Remplacer quel pouvoir ?</div><div class="ap-rep">${M.skills.map((id, i) => `<div><img src="${AR.icon(id, 64)}"><b>${i + 1}</b><span>${BR.esc(Q.skillName(id, M.cls))}</span></div>`).join('')}</div><div class="ap-k">Touches <b>1</b> à <b>4</b> · <b>Échap</b> : annuler</div></div>`;
+      html = `<div class="ap-card rep"><div class="ap-h">Remplacer quel pouvoir ?</div><div class="ap-rep">${M.skills.map((id, i) => `<div data-rep="${i}"><img src="${AR.icon(id, 64)}"><b>${i + 1}</b><span>${BR.esc(Q.skillName(id, M.cls))}</span></div>`).join('')}<div data-rep="keep" class="keep"><div class="ap-keep">${Q.glyph ? Q.glyph('univ', 34, '#ffd76a') : '★'}</div><b>5</b><span>Garder pour la prochaine course</span></div></div><div class="ap-k">Touches <b>1</b> à <b>5</b> (ou clic) · <b>Échap</b> : annuler</div></div>`;
     } else if (p && p.kind === 'item') {
       const I = p.o.info;
       html = `<div class="ap-card" style="--rc:${I.col};--fc:${I.fc}"><div class="ap-i">${I.img ? `<img src="${I.img}">` : I.glyph || ''}</div><div class="ap-b">${I.slot ? `<div class="ap-slot">${BR.esc(I.slot)}</div>` : ''}<div class="ap-r">${I.rar}${I.fam ? ' · ' + I.fam : ''}</div><b>${BR.esc(I.name)}</b>${I.lv ? `<span class="ap-lv">${I.lv}</span>` : ''}<p>${I.d}</p>${I.rep ? `<p class="ap-rep2">Remplace <b>${BR.esc(I.rep)}</b></p>` : ''}</div>
@@ -581,12 +581,17 @@
     if (html !== lastHtml) { lastHtml = html; prompt.innerHTML = html; prompt.classList.toggle('on', !!html); }
   }
   // remplacement d'un pouvoir quand les 4 emplacements sont pleins
-  W.askReplace = function (cb) { pendingRep = cb; showPrompt(null); };
+  // cb(0..3) : remplace cet emplacement · cb(-1) : le garder pour la prochaine course (débloqué, build actuel inchangé)
+  W.askReplace = function (cb) {
+    pendingRep = cb; showPrompt(null);
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* rien */ }   // pour pouvoir cliquer sur les cartes
+    prompt.onclick = ev => { const c = ev.target.closest('[data-rep]'); if (!c || !pendingRep) return; const f = pendingRep; pendingRep = null; prompt.onclick = null; f(c.dataset.rep === 'keep' ? -1 : +c.dataset.rep); };
+  };
   function repKey(e) {
     if (!pendingRep) return;
     if (e.code === 'Escape') { pendingRep = null; return; }
-    const m = /^Digit([1-4])$/.exec(e.code); if (!m) return;
-    const cb = pendingRep; pendingRep = null; cb(+m[1] - 1); e.preventDefault();
+    const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (!m) return;
+    const cb = pendingRep; pendingRep = null; if (prompt) prompt.onclick = null; cb(+m[1] === 5 ? -1 : +m[1] - 1); e.preventDefault(); e.stopPropagation();
   }
   W.dispose = function () { document.removeEventListener('keydown', repKey); if (S) objs.slice().forEach(o => { try { removeObj(o); } catch (e) { console.warn(e); } }); objs = []; portals = []; S = null; W.sucking = null; };
   W.portalList = () => portals;

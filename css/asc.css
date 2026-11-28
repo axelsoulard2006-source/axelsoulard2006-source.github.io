@@ -566,3 +566,11 @@ body[data-screen=asc] #ui::before { display: none; }
 .shp-c.r-ultra { animation: ultraglow 2s ease-in-out infinite; background: linear-gradient(135deg, rgba(60, 50, 10, 0.85), rgba(40, 20, 50, 0.85)); }
 .shp-c.r-legendaire { box-shadow: 0 0 12px rgba(255, 181, 46, 0.35); }
 @media (max-width: 640px) { .shp-grid { grid-template-columns: 1fr; } }
+
+/* remplacement d'un pouvoir : cartes cliquables + « garder pour la prochaine course » */
+.asc-prompt.on:has(.ap-card.rep) { pointer-events: auto; }
+.ap-rep > div[data-rep] { cursor: pointer; padding: 6px 4px; border-radius: 12px; transition: background 0.15s, transform 0.15s; }
+.ap-rep > div[data-rep]:hover { background: rgba(255, 216, 74, 0.14); transform: translateY(-3px); }
+.ap-rep > div.keep { color: #ffe9a8; }
+.ap-rep .ap-keep { width: 54px; height: 54px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 215, 106, 0.12); border: 1px dashed rgba(255, 215, 106, 0.6); }
+.ap-rep .ap-keep + b { left: 14px; }

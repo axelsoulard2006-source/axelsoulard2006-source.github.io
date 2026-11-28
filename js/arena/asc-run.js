@@ -496,7 +496,16 @@
   // mon ultime, mes PV : la récompense de soin agit tout de suite
   function healNow(k) { const S = BR.Arena.session(); if (S && S.me.alive) { const h = S.me.maxHp * k; S.me.hp = Math.min(S.me.maxHp, S.me.hp + h); S.fx.num(S.me.center(), '+' + Math.round(h), { color: '#7dff9a' }); BR.Audio.fx('heal'); } }
   function takeItem(it, done) {
-    if (it.t === 'new' && AR.skill(it.id).type === 'skill' && !M.skills.includes(null)) { Q.W.askReplace(slot => { applyItem(it, slot); done(); }); return; }
+    if (it.t === 'new' && AR.skill(it.id).type === 'skill' && !M.skills.includes(null)) {
+      Q.W.askReplace(slot => {
+        if (slot < 0) {   // gardé pour plus tard : débloqué pour les prochaines courses, le build de la course ne change pas
+          const fresh = M.cls && Q.unlockPower(M.cls, it.id);
+          BR.Arena.banner('POUVOIR GARDÉ', Q.skillName(it.id, M.cls) + (fresh ? ' — disponible chez le Maître d\'armes à la prochaine course' : ' — tu l\'avais déjà'), 2.4, 'gold');
+        } else applyItem(it, slot);
+        done();
+      });
+      return;
+    }
     applyItem(it);
     // retour immédiat : bandeau « ESQUIVE — Pas de foudre » et barre du haut à jour
     const S = BR.Arena.session();
