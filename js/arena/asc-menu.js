@@ -16,7 +16,7 @@
         <div class="vil-help"><b>Le village</b><span>${(() => { const L = BR.Keys ? BR.Keys.label : (x => x); return `<b>${['up', 'left', 'down', 'right'].map(L).join(' ')}</b> marcher · <b>${L('dash')}</b> courir · <b>${L('jump')}</b> sauter (double saut en l'air) · <b>clic</b> caméra à la souris (<b>Échap</b> pour libérer) · <b>molette</b> zoom · <b>${L('interact')}</b> interagir · <b>${L('chat')}</b> discuter · <b>${['em1', 'em2', 'em3', 'em4'].map(L).join(' ')}</b> émotes · <b>${L('respawn')}</b> dernier repère (Arbre-Monde) · touches modifiables dans les paramètres`; })()}</span></div>
         <div class="vil-quick">
           <button data-v="portal">${Q.glyph('univ', 15, '#ffd76a')} Jouer seul</button><button data-v="board">${ICO('users', 15)} Entre amis</button><button data-v="multi">${ICO('door', 15)} Rejoindre</button>
-          <button data-v="armory">${ICO('target', 15)} Classe &amp; build</button><button data-v="tree">${Q.glyph('univ', 15, '#7dffb0')} Arbre de compétences</button><button data-v="chal">${ICO('bolt', 15)} Défi de la semaine</button><button data-v="ach">${ICO('trophy', 15)} Succès &amp; bestiaire</button><button data-v="quests" class="vq-quests">${ICO('trophy', 15)} Contrats${Q.questsReady && Q.questsReady() ? ` <em>${Q.questsReady()}</em>` : ''}</button><button data-v="stall">${ICO('shirt', 15)} Personnage</button><button data-v="wheel">${Q.glyph('univ', 15, '#b9a6ff')} Autel des âmes</button><button data-v="sign">${ICO('back', 15)} Autres jeux</button>
+          <button data-v="armory">${ICO('target', 15)} Classe &amp; build</button><button data-v="tree">${Q.glyph('univ', 15, '#7dffb0')} Arbre de compétences</button><button data-v="chal">${ICO('bolt', 15)} Défi de la semaine</button><button data-v="lab">${ICO('flare', 15)} Laboratoire</button><button data-v="ach">${ICO('trophy', 15)} Succès &amp; bestiaire</button><button data-v="quests" class="vq-quests">${ICO('trophy', 15)} Contrats${Q.questsReady && Q.questsReady() ? ` <em>${Q.questsReady()}</em>` : ''}</button><button data-v="stall">${ICO('shirt', 15)} Personnage</button><button data-v="wheel">${Q.glyph('univ', 15, '#b9a6ff')} Autel des âmes</button><button data-v="sign">${ICO('back', 15)} Autres jeux</button>
         </div>
         <div class="vil-prompt"></div></div>`;
       const paint = () => {
@@ -30,6 +30,7 @@
         if (b.dataset.v === 'multi') { UI.show('multi'); return; }
         if (b.dataset.v === 'quests') { UI.show('asc-quests'); return; }
         if (b.dataset.v === 'chal') { UI.show('asc-chal'); return; }
+        if (b.dataset.v === 'lab') { UI.show('asc-lab'); return; }
         if (b.dataset.v === 'ach') { UI.show('asc-ach'); return; }
         if ((b.dataset.v === 'armory' || b.dataset.v === 'tree') && !(BR.Village.hasSpot && BR.Village.hasSpot(b.dataset.v))) { UI.show(b.dataset.v === 'armory' ? 'asc-armory' : 'asc-tree'); return; }
         BR.Village.act(b.dataset.v);
@@ -257,6 +258,9 @@
       g.fillStyle = hexMix(col, '#000000', 0.2); g.lineWidth = 6;
       g.beginPath(); g.moveTo(0, -46); g.lineTo(40, -32); g.quadraticCurveTo(38, 14, 0, 42); g.quadraticCurveTo(-38, 14, -40, -32); g.closePath(); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(0, -34); g.lineTo(0, 30); g.moveTo(-26, -18); g.lineTo(26, -18); g.stroke();
+    } else if (cls === 'mutant') {
+      g.lineWidth = 6; for (const ph of [0, Math.PI]) { g.beginPath(); for (let y = -72; y <= 72; y += 4) { const x = Math.sin(y / 18 + ph) * 34; if (y === -72) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); }
+      for (let y = -64; y <= 64; y += 16) { const x = Math.sin(y / 18) * 34; g.fillRect(-Math.abs(x), y - 2, Math.abs(x) * 2, 4); }
     } else if (cls === 'berserk') {
       for (const sd of [-1, 1]) { g.save(); g.rotate(sd * 0.6); g.fillRect(-5, -70, 10, 140); g.beginPath(); g.moveTo(5, -66); g.quadraticCurveTo(52, -50, 44, -14); g.lineTo(5, -26); g.closePath(); g.fill(); g.restore(); }
     } else if (cls === 'mage') {
@@ -573,6 +577,9 @@
           Au.fx('magic', { rate: 0.8 });
           if (H.held[0] && H.held[0].orb) H.orbK = 1;
         });
+      } else if (cls === 'mutant') {
+        av.act('Unarmed_Melee_Attack_Punch_A', { speed: 0.8 });
+        later(0.35, () => { const c = p.clone().add(new AV3(0, 1.1, 0)).addScaledVector(fwdOf(H), 0.6); Au.fx('boom', { g: 0.3, rate: 1.4 }); fx.burst(c, { n: 30, color: col, speed: 6, life: 0.6, size: 0.16, grav: 4 }); fx.ring(p.clone().setY(ARM_TOP + 0.03), { r1: 2.6, color: col, life: 0.5 }); });
       } else if (cls === 'berserk') {
         av.act('Dualwield_Melee_Attack_Chop', { speed: 0.9 });
         later(0.3, () => {
@@ -647,7 +654,7 @@
     }
     function showTab(tab, anim) {
       st.tab = tab;
-      A.cards.forEach(cd => { const on = st.view === 'cls' && cd.tab === tab; if (on && (!cd.show || anim)) { cd.fl = 0; } cd.show = on; });
+      A.cards.forEach(cd => { const on = st.view === 'cls' && cd.tab === tab && (!cd.s.only || cd.s.only === st.cls); if (on && (!cd.show || anim)) { cd.fl = 0; } cd.show = on; });
       let k = 0; A.cards.forEach(cd => { if (cd.show) cd.delay = (k++) * 0.035; });
       relayout(); paintPool();
     }

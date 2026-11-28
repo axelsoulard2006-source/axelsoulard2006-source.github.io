@@ -153,7 +153,11 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 **Étape 3 — Campagne des Sceaux (§3.1)**
 - [x] 1re tranche : `Q.SEIGNEURS` (asc-data.js) — un Seigneur par carte = boss final fixe (+10 % PV, titre « SEIGNEUR — … », jamais tiré avant l'étage 15). Victoire → `D.st.sc_<carte>` (sceau brisé) + son légendaire débloqué pour **toutes** les classes. Affiché sur l'écran des cartes et l'écran de fin. Grotte→Arachnide/Pluie de Comètes, Citadelle→Chevalier déchu/Chaînes du Jugement, Cimes→Sorcière de givre/Œil du Cyclone, Forge→Titan/Javelots Solaires, Néant→Œil abyssal/Lame du Vide. Outil de test : `Q._endRun({ win: true })`.
 - [ ] Seigneurs **uniques** (nouveaux modèles/mécaniques) à la place des colosses réutilisés ; lieutenants par carte ; 2 cartes de plus (7 sceaux) ; Colosse Originel ; dialogues PNJ qui évoluent avec les sceaux ; Berserk débloqué par le 1er sceau (actuellement : Citadelle battue).
-**Étape 4 — Mutant (§3.3)** : mutations par ADN, transformations Ultra
+**Étape 4 — Mutant (§3.3)**
+- [x] v1 : **`js/arena/cls-mutant.js`** — verrou : sceau du Néant brisé. ADN = colosse vaincu au moins une fois (bestiaire `D.bes['b_<boss>']`). Bras (attaque de base) : pierre, magma (Titan), mante (Chevalier), hydre (Hydre), araignée (Arachnide) — visibles sur les mains (chez soi seulement). Peau : chair, carapace (Béhémoth), givre (Sorcière), orage (Oiseau-tonnerre). Choix dans `D.st.mut_arm` / `D.st.mut_skin`, écran **Laboratoire** (`asc-lab`, bouton dans la barre du village).
+- [x] **Dragon Primordial** (`ux_dragon`, ultra réservé au Mutant via `only`, éveillé à 5 ADN) : dragon procédural, envol, souffle-laser balayé, explosion finale. Testé.
+- [x] Arbre de talents compact du Mutant (22 nœuds, `mu_*`).
+- [ ] Mutations visibles par les autres joueurs en coop ; emplacements Jambes / Dos / Tête ; instabilité ; autres transformations (Golem, Kraken) ; laboratoire secret du Néant.
 **Étape 5 — Domaine perso + village saisonnier (§3.4)**
 - [x] Dialogues : crieur, forgeron et sage parlent (point « Parler » devant eux), répliques selon les sceaux brisés et le verrou du Berserk — **`js/arena/asc-talk.js`** (`Q.npcTalk`). La sage annonce le Colosse Originel après 5 sceaux.
 - [x] Coffre de la cime (Arbre-Monde) : +40 éclats une fois par jour (`D.st.cime`).

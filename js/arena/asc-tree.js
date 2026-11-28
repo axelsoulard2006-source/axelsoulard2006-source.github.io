@@ -308,6 +308,32 @@
       G.uecho('bk', 'Écho du bourreau', ['bk_u_cast']),
       KEY('u', 5, 2, 'bk_k_titan', 'crown', 'Colère du titan', 'Pendant 8 s après ton ultime, chaque coup de hache fait trembler le sol autour de toi (3,5 m).', ['bk_u_cast']),
     ],
+    /* ------------------------------ MUTANT (cls-mutant.js) ------------------------------ */
+    mutant: [
+      // ARME (le corps)
+      N('w', 0, 0, 'mu_dense', 'heart2', 'Chair dense', ['+120 PV max.', '+240 PV max.']),
+      N('w', 0, 1, 'mu_instinct', 'blade', 'Instinct de la bête', ['+5 % de dégâts.', '+10 % de dégâts.']),
+      N('w', 0, 2, 'mu_acide', 'drop', 'Sang acide', ['Toutes les 6 touches, ton sang gicle : onde acide de 3,5 m (70).', 'Toutes les 4 touches.']),
+      N('w', 1, 1, 'mu_pattes', 'boot', 'Pattes nerveuses', ['+6 % de vitesse.', '+12 % de vitesse.'], { req: ['mu_instinct'] }),
+      N('w', 2, 0, 'mu_crocs', 'heart', 'Crocs', ['Chaque ennemi achevé au corps à corps te soigne de 25 PV.', '50 PV.'], { req: ['mu_dense'] }),
+      N('w', 2, 2, 'mu_epines', 'star', 'Épines dorsales', 'Chaque esquive fait jaillir des épines autour de toi (3 m, 90).', { req: ['mu_acide'] }),
+      KEY('w', 3, 1, 'mu_k_frenesie', 'roar', 'Frénésie génétique', 'Toutes les 12 touches, une onde de chair de 6 m projette tout (160).', ['mu_pattes']),
+      // POUVOIRS
+      G.rech('mu', 'Métabolisme'),
+      N('p', 0, 1, 'mu_p_en', 'battery', 'Adrénaline', ['Chaque pouvoir lancé te rend 10 énergie.', '20 énergie.']),
+      N('p', 0, 2, 'mu_p_bouc', 'shield', 'Cuirasse réflexe', ['Chaque pouvoir lancé te donne un bouclier de 60 PV.', '120 PV.']),
+      G.kill('mu', 'Prédateur', ['mu_p_rech']),
+      G.echo('mu', 'Écho génétique', ['mu_p_bouc']),
+      N('p', 3, 1, 'mu_p_combo', 'roar', 'Mutation en chaîne', 'Lancer 3 pouvoirs différents en 8 s : onde mutante de 7 m qui étourdit 1 s.', { req: ['mu_p_kill', 'mu_p_en'] }),
+      G.dbl('mu', 'Division cellulaire', ['mu_p_combo']),
+      // ULTIME
+      G.upret('mu', 'Gestation'), G.ukill('mu', 'Festin'), G.uinv('mu', 'Mue protectrice'),
+      G.uzone('mu', 'Spores', ['mu_u_kill']),
+      G.ureset('mu', 'Régénération', ['mu_u_inv']),
+      N('u', 2, 1, 'mu_u_heal', 'heart', 'Chair neuve', ['Ton ultime te soigne de 150 PV.', '300 PV.'], { req: ['mu_u_zone'] }),
+      G.ucast('mu', 'Évolution', ['mu_u_heal']),
+      G.uecho('mu', 'Écho primordial', ['mu_u_cast']),
+    ],
   };
   // index et rangs max
   const IDX = {};
@@ -413,7 +439,7 @@
   const aimYaw = f => (f.action && f.action.face != null ? f.action.face : f.yaw);
   const fwdOf = f => { const y = aimYaw(f); return new V3(Math.sin(y), 0, Math.cos(y)); };
   const clampA = p => { const R = (BR.ArenaScene && BR.ArenaScene.R ? BR.ArenaScene.R : 40) - 1.5, r = Math.hypot(p.x, p.z); if (r > R) { p.x *= R / r; p.z *= R / r; } return p; };
-  const COL = { chevalier: 0x7ec8ff, mage: 0xc070ff, archer: 0x9aff7a, berserk: 0xff4a3a };
+  const COL = { chevalier: 0x7ec8ff, mage: 0xc070ff, archer: 0x9aff7a, berserk: 0xff4a3a, mutant: 0x8aff5a };
   const colOf = S => COL[(L0 && L0.cls) || 'chevalier'];
 
   // ---------- petits effets de jeu ----------
@@ -933,6 +959,19 @@
   EFX.bk_u_cast = GEN.ucast;
   EFX.bk_k_echo = GEN.uecho;
   EFX.bk_k_titan = { cast(r, L, S, f, id, slot) { if (slot === 'ult') L.bkTitan = S.t + 8; }, swing(r, L, S, f, st) { if (L.bkTitan > S.t && !heavy(st)) nova(S, f, 3.5, 60, 0xff4a3a, { kb: 3 }, 'basic'); } };
+
+  // ===== MUTANT =====
+  EFX.mu_dense = { stats(r, st) { st.maxHp += 120 * r; } };
+  EFX.mu_instinct = { stats(r, st) { st.dmg *= 1 + 0.05 * r; } };
+  EFX.mu_acide = { hit(r, L, S, f, t, dmg, crit, o) { if (basicHit(o) && count(L, 'muac', r > 1 ? 4 : 6)) nova(S, f, 3.5, 70, 0x8aff5a, { kb: 3 }, 'basic'); } };
+  EFX.mu_pattes = { stats(r, st) { st.spd *= 1 + 0.06 * r; } };
+  EFX.mu_crocs = { killMine(r, L, S, f, a, kind) { if (kind === 'basic') heal(S, f, 25 * r); } };
+  EFX.mu_epines = { dash(r, L, S, f) { nova(S, f, 3, 90, 0x8aff5a, { kb: 4 }, 'basic'); } };
+  EFX.mu_k_frenesie = { hit(r, L, S, f, t, dmg, crit, o) { if (basicHit(o) && count(L, 'mufr', 12)) { nova(S, f, 6, 160, 0x8aff5a, { kb: 7, launch: 4 }, 'basic'); T().banner('FRÉNÉSIE GÉNÉTIQUE', '', 0.8, 'gold'); } } };
+  EFX.mu_p_rech = GEN.rech; EFX.mu_p_en = GEN.enCast(10, 20); EFX.mu_p_bouc = GEN.shieldCast(60, 240); EFX.mu_p_kill = GEN.killCd; EFX.mu_p_echo = GEN.echoFirst;
+  EFX.mu_p_combo = GEN.combo3((S, f) => { nova(S, f, 7, 150, 0x8aff5a, { stun: 1, kb: 6 }); T().banner('MUTATION EN CHAÎNE', '', 0.8, 'gold'); });
+  EFX.mu_k_double = GEN.double;
+  EFX.mu_u_pret = GEN.upret; EFX.mu_u_kill = GEN.ukill; EFX.mu_u_inv = GEN.uinv; EFX.mu_u_zone = GEN.uzone; EFX.mu_u_reset = GEN.ureset; EFX.mu_u_heal = GEN.uheal; EFX.mu_u_cast = GEN.ucast; EFX.mu_k_echo = GEN.uecho;
 
   Q.on('stats', (st, M) => {
     if (!M || !M.cls || !M.tree) return;

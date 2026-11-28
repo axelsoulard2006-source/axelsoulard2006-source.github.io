@@ -74,7 +74,7 @@
     const brand = BR.$('#topbar .tb-brand'); if (brand) brand.textContent = brandName(); document.body.classList.toggle('arenamenu', BR.curGame === 'arena' && id !== 'hub');
     document.body.classList.toggle('doorsmenu', BR.curGame === 'portes' && id !== 'hub' && id !== 'boot' && id !== 'games');
     // Ascension : les menus ouverts depuis le village gardent le village en fond (image floutée prise en sortant)
-    const ascBd = !!(BR.ascMode && BR.ascBackdrop && ['multi', 'char', 'asc-maps', 'asc-arcanes', 'asc-quests', 'asc-chal', 'asc-ach', 'asc-altar', 'asc-end'].includes(id));
+    const ascBd = !!(BR.ascMode && BR.ascBackdrop && ['multi', 'char', 'asc-maps', 'asc-arcanes', 'asc-lab', 'asc-quests', 'asc-chal', 'asc-ach', 'asc-altar', 'asc-end'].includes(id));
     { let bd = document.getElementById('asc-bd'); if (!bd && ascBd) { bd = BR.el('div', { id: 'asc-bd' }); document.body.prepend(bd); } if (bd) { if (ascBd) bd.style.backgroundImage = 'url(' + BR.ascBackdrop + ')'; bd.classList.toggle('on', ascBd); } document.body.classList.toggle('ascbd', ascBd); }
     if (ascBd) { if (BR.ArenaUI) BR.ArenaUI.bg(false); BR.MenuBG.stop(); }
     else if (def.ownBg && def.ownBg()) { if (BR.ArenaUI) BR.ArenaUI.bg(false); BR.MenuBG.stop(); }   // l'écran dessine son propre décor 3D

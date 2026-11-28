@@ -596,3 +596,12 @@ body[data-screen=asc] #ui::before { display: none; }
 #asc-bd.on { opacity: 1; }
 body.ascbd .panel { background: rgba(16, 13, 22, 0.72); backdrop-filter: blur(4px); border-color: rgba(255, 215, 106, 0.18); }
 body.ascbd .asc-wheel, body.ascbd .asc-maps { background: transparent; }
+
+/* Laboratoire du Mutant (cls-mutant.js) */
+.lab-c { text-align: left; padding: 12px 14px; border-radius: 14px; background: rgba(20, 17, 30, 0.82); border: 1px solid color-mix(in srgb, var(--mc) 45%, transparent); color: inherit; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+.lab-c b { display: block; font-size: 16px; color: var(--mc); }
+.lab-c p { margin: 6px 0; font-size: 13px; color: #bdb6d6; line-height: 1.4; }
+.lab-c small { font-size: 12px; color: #9a92b8; display: inline-flex; gap: 4px; align-items: center; }
+.lab-c:hover:not(.lock) { transform: translateY(-2px); }
+.lab-c.on { border-color: var(--mc); box-shadow: 0 0 0 2px var(--mc), 0 8px 26px color-mix(in srgb, var(--mc) 30%, transparent); }
+.lab-c.lock { opacity: 0.5; cursor: not-allowed; }

@@ -20,7 +20,7 @@
   const weekKey = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 
   Q.arcanesStock = () => {
-    const S = AR.SKILLS, by = r => S.filter(s => s.rarity === r), rd = rng(hash('arcanes|' + dayKey())), rw = rng(hash('ultra|' + weekKey()));
+    const S = AR.SKILLS.filter(s => !s.only), by = r => S.filter(s => s.rarity === r), rd = rng(hash('arcanes|' + dayKey())), rw = rng(hash('ultra|' + weekKey()));
     return { base: S.filter(s => s.rarity === 'commun' || s.rarity === 'rare'), epic: pickN(by('epique'), 3, rd), leg: pickN(by('legendaire'), 1, rd), ultra: pickN(by('ultra'), 1, rw) };
   };
   Q.arcanesPrice = id => { const s = AR.skill(id); if (!s) return 0; return Math.round(PRICE[s.rarity] * (s.rarity !== 'ultra' && Q.data().vu.includes(id) ? TRY_OFF : 1)); };
