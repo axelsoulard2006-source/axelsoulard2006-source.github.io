@@ -83,6 +83,9 @@
     me.dashMax = A.room && A.room.mod === 'nodash' ? 0 : st.dashMax; me.dashN = me.dashMax; me.jumpMax = st.jumpMax;
     me.sizeMul = st.size; me.headMul = st.head; me.ult = Math.min(100, M.ultC || 0);
     if (A.room && A.room.mod === 'rapide') me.asc.spd *= 1.3;
+    if (A.room && A.room.mod === 'verre') { me.maxHp = Math.max(1, Math.round(me.maxHp * 0.5)); me.hp = Math.min(me.hp, me.maxHp); me.asc.dmg *= 1.6; }
+    if (A.room && A.room.mod === 'arcanes') { me.asc.cdm *= 0.5; me.asc.dmg *= 0.85; }
+    if (A.room && A.room.mod === 'fardeau') { me.asc.spd *= 0.8; me.asc.dmg *= 1.4; }
     S.ascL = { burns: new Map(), frozen: new Map(), hitN: 0, atkN: 0, ritual: 0, cyclone: 0, meteoT: 3, armT: 0, orbs: [], orbT: 0, heal: 0, healT: 0, thornT: 0, rv: 0, phoenix: false, counter: 0, cri: 0, chanceUsed: false, lookT: [0.8, 3, 8], lifeOrbs: [], downT: 0, buffs: {} };
     // le « boss » de l'étage : affixes, régénération
     if (S.boss && A.room && A.room.aff) Q.applyAffixes(S, S.boss, A.room.aff);

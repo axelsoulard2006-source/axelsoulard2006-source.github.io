@@ -158,3 +158,6 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - [ ] Domaine perso, matériaux de boss, chantiers communautaires saisonniers, cycle jour/nuit (`village.js:43`).
 **Étape 6 — Pacte (§3.5)**
 **Étape 7 — Endgame + variété (§3.6, §3.7)**
+- [x] Affixes 6 → 9 : Blindé, Implacable, Furieux (`Q.AFFIX` + `Q.applyAffixes` dans asc-combat.js — uniquement des stats du boss, sûr en coop).
+- [x] Défis 3 → 6 : Canon de verre, Arcanes déchaînées, Fardeau (`Q.DEFIS` + `Q.onStart`).
+- [ ] Serviteurs (6 → ~20, familles par carte), mini-boss par carte, boss secret, raids, primordiaux, saisons de l'Infini.

@@ -157,6 +157,9 @@
     geants: { n: 'Horde de géants', d: 'Serviteurs énormes et résistants' },
     nodash: { n: 'Sans esquive', d: 'Impossible d\'esquiver : saute et pare !' },
     rapide: { n: 'Accéléré', d: 'Tout le monde va 30 % plus vite' },
+    verre: { n: 'Canon de verre', d: 'Moitié moins de PV, mais tes dégâts ×1,6' },
+    arcanes: { n: 'Arcanes déchaînées', d: 'Recharges des pouvoirs divisées par 2, dégâts −15 %' },
+    fardeau: { n: 'Fardeau', d: 'Tu es 20 % plus lent, mais tu frappes 40 % plus fort' },
   };
 
   /* ---------------- paliers d'Ascension (cumulatifs) ---------------- */
