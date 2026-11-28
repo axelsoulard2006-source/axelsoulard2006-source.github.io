@@ -574,3 +574,25 @@ body[data-screen=asc] #ui::before { display: none; }
 .ap-rep > div.keep { color: #ffe9a8; }
 .ap-rep .ap-keep { width: 54px; height: 54px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 215, 106, 0.12); border: 1px dashed rgba(255, 215, 106, 0.6); }
 .ap-rep .ap-keep + b { left: 14px; }
+
+/* cartes du donjon : capture de la vraie salle en tête de carte */
+.asc-maps .am-c { overflow: hidden; padding-top: 0; }
+.asc-maps .am-img { margin: 0 -16px 12px; height: 120px; background: #111 center / cover no-repeat; position: relative; transition: transform 0.4s; }
+.asc-maps .am-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(10, 8, 14, 0.85)); }
+.asc-maps .am-c:hover:not(.lock) .am-img { transform: scale(1.06); }
+.asc-maps .am-c.on .am-img::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px var(--mc); z-index: 1; }
+
+/* salon de l'Ascension : choix de la carte (vignettes) */
+.l3-maps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.l3-map { height: 52px; border-radius: 10px; border: 2px solid transparent; background-size: cover; background-position: center; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: flex-end; justify-content: center; padding: 4px; cursor: pointer; text-shadow: 0 1px 3px #000; transition: transform 0.15s, border-color 0.15s; }
+.l3-map span { line-height: 1.1; text-align: center; }
+.l3-map:hover:not([disabled]) { transform: translateY(-2px); }
+.l3-map.on { border-color: var(--mc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--mc) 40%, transparent), 0 6px 18px color-mix(in srgb, var(--mc) 35%, transparent); }
+.l3-map[disabled] { cursor: default; filter: grayscale(0.7) brightness(0.6); }
+.l3-map.on[disabled] { filter: none; }
+
+/* fond des menus de l'Ascension : le village, flouté (image prise en quittant le village, voir ui.js) */
+#asc-bd { position: fixed; inset: -24px; z-index: 0; background: #0b0a10 center / cover no-repeat; filter: blur(9px) brightness(0.5) saturate(1.15); opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+#asc-bd.on { opacity: 1; }
+body.ascbd .panel { background: rgba(16, 13, 22, 0.72); backdrop-filter: blur(4px); border-color: rgba(255, 215, 106, 0.18); }
+body.ascbd .asc-wheel, body.ascbd .asc-maps { background: transparent; }

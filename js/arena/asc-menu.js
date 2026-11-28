@@ -37,7 +37,8 @@
       try { BR.Village.start(n.querySelector('.vil')); BR.Village.onChange = paint; }
       catch (err) { console.error('village', err); }
     },
-    leave() { BR.Village.stop(); },
+    // on garde une image du village : elle sert de fond (flouté) aux menus ouverts depuis le village
+    leave() { try { BR.ascBackdrop = BR.Village.snapshot() || BR.ascBackdrop; } catch (e) { /* rien */ } BR.Village.stop(); },
   });
   // salon privé (jusqu'à 4) au palier choisi
   Q.friends = function () {
@@ -64,7 +65,7 @@
         n.innerHTML = `<div class="asc-maps"><div class="am-top"><button class="btn ghost back" data-a="back">${ICO('back', 18)}</button><h2>Choisis ton donjon</h2><span class="muted">Termine une carte pour débloquer la suivante</span></div>
           <div class="am-list">${DGm.MAPS.map(Mp => { const open = Mp.lvl <= done + 1, fin = Mp.lvl <= done;
             return `<button class="am-c ${open ? '' : 'lock'} ${sel === Mp.id ? 'on' : ''}" data-m="${Mp.id}" style="--mc:${Mp.col}" ${open ? '' : 'disabled'}>
-              <div class="am-lv">CARTE ${Mp.lvl}</div><b>${esc(Mp.n)}</b><p>${esc(Mp.d)}</p>
+              <div class="am-img" style="background-image:url(img/maps/${Mp.id}.jpg)"></div><div class="am-lv">CARTE ${Mp.lvl}</div><b>${esc(Mp.n)}</b><p>${esc(Mp.d)}</p>
               <div class="am-diff">${'<i></i>'.repeat(Mp.lvl)}${'<i class="off"></i>'.repeat(5 - Mp.lvl)}<span>×${Mp.diff} vie des monstres</span></div>
               <div class="am-st">${!open ? ICO('lock', 14) + ' Termine la carte ' + (Mp.lvl - 1) : fin ? ICO('check', 14) + ' Terminée' : 'À conquérir'}</div>${Q.SEIGNEURS && Q.SEIGNEURS[Mp.id] ? `<div class="am-st" style="color:${Q.sealBroken(Mp.id) ? '#ffd76a' : '#cfc6ad'}">${Q.sealBroken(Mp.id) ? ICO('crown', 14) + ' Sceau brisé' : 'Seigneur : ' + esc(Q.SEIGNEURS[Mp.id].n)} · ${esc((AR.skill(Q.SEIGNEURS[Mp.id].leg) || {}).name || '')}</div>` : ''}${open ? `<div class="am-st">Palier max ici : <b style="color:${Q.palCol(Q.palMax(Mp.id))}">${Q.palMax(Mp.id)}</b></div>` : ''}</button>`; }).join('')}</div>
           <div class="am-go"><button class="btn primary big" data-a="go">${ICO('play', 18)} Partir : ${esc(DGm.mapOf(sel).n)}</button><span class="muted tiny">En salon avec tes amis, c'est la carte choisie par l'hôte qui compte.</span></div></div>`;

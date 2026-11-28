@@ -632,6 +632,11 @@
     V = null;
   };
   VG.active = () => !!V;
+  // image du village (fond flouté des menus de l'Ascension) : rendu immédiat puis capture du canevas
+  VG.snapshot = function () {
+    if (!V) return null;
+    try { if (V.post) V.post.render(0.016); else V.R.render(V.scene, V.cam); return V.canvas.toDataURL('image/jpeg', 0.72); } catch (e) { return null; }
+  };
   VG._v = () => V;   // outil de test
   // outil de test : depuis (x, y, z), avance n pas de physique dans la direction (dx, dz) ; renvoie la distance parcourue
   VG._probe = (x, y, z, dx, dz, n) => {

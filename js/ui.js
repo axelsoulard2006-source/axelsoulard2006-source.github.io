@@ -42,6 +42,13 @@
   function diffChips(list, selId, enabled) {
     return list.map(x => `<button class="dchip${x.id === selId ? ' on' : ''}" ${enabled ? '' : 'disabled'} data-pick="diff" data-v="${x.id}" style="--dc:${x.color}">${esc(x.name)}</button>`).join('');
   }
+  // Colosses : carte du donjon (choisie par l'hôte parmi celles qu'il a débloquées, partagée via r.amap)
+  function ascMapChips(r, host) {
+    const Q = BR.Asc, DG = BR.Dungeon; if (!Q || !DG) return '';
+    const cur = r.amap || (host && Q.selMap ? Q.selMap() : null);
+    return `<div class="ls-o"><div class="ls-lbl">Carte</div><div class="ls-chips l3-maps">${DG.MAPS.map(Mp => { const open = Q.mapOpen ? Q.mapOpen(Mp.id) : true;
+      return `<button class="l3-map${cur === Mp.id ? ' on' : ''}" ${host && open ? '' : 'disabled'} data-pick="amap" data-v="${Mp.id}" title="${esc(Mp.n)}${host && !open ? ' — pas encore débloquée' : ''}" style="--mc:${Mp.col};background-image:linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.75)), url(img/maps/${Mp.id}.jpg)"><span>${esc(Mp.n.replace(/^(La |Le )/, ''))}</span></button>`; }).join('')}</div>${host ? '' : "<div class=\"lh-note\">L'hôte choisit la carte</div>"}</div>`;
+  }
   function stepper(n, enabled, mx) {
     mx = mx || 8;
     return `<div class="ls-step"><button ${enabled && n > 2 ? '' : 'disabled'} data-pick="max" data-v="${n - 1}">−</button><b>${n}</b><button ${enabled && n < mx ? '' : 'disabled'} data-pick="max" data-v="${n + 1}">+</button></div>`;
@@ -66,7 +73,11 @@
     reportWhere(id === 'hub' || id === 'games' || id === 'boot' ? null : BR.curGame === 'bousculade' ? 'bousculade' : BR.curGame === 'arena' ? 'colosses' : BR.curGame === 'portes' ? 'portes' : 'backrooms');   // (un ancien serveur ignore « bousculade » : compté nulle part, comme avant)
     const brand = BR.$('#topbar .tb-brand'); if (brand) brand.textContent = brandName(); document.body.classList.toggle('arenamenu', BR.curGame === 'arena' && id !== 'hub');
     document.body.classList.toggle('doorsmenu', BR.curGame === 'portes' && id !== 'hub' && id !== 'boot' && id !== 'games');
-    if (def.ownBg && def.ownBg()) { if (BR.ArenaUI) BR.ArenaUI.bg(false); BR.MenuBG.stop(); }   // l'écran dessine son propre décor 3D
+    // Ascension : les menus ouverts depuis le village gardent le village en fond (image floutée prise en sortant)
+    const ascBd = !!(BR.ascMode && BR.ascBackdrop && ['multi', 'char', 'asc-maps', 'asc-arcanes', 'asc-quests', 'asc-chal', 'asc-ach', 'asc-altar', 'asc-end'].includes(id));
+    { let bd = document.getElementById('asc-bd'); if (!bd && ascBd) { bd = BR.el('div', { id: 'asc-bd' }); document.body.prepend(bd); } if (bd) { if (ascBd) bd.style.backgroundImage = 'url(' + BR.ascBackdrop + ')'; bd.classList.toggle('on', ascBd); } document.body.classList.toggle('ascbd', ascBd); }
+    if (ascBd) { if (BR.ArenaUI) BR.ArenaUI.bg(false); BR.MenuBG.stop(); }
+    else if (def.ownBg && def.ownBg()) { if (BR.ArenaUI) BR.ArenaUI.bg(false); BR.MenuBG.stop(); }   // l'écran dessine son propre décor 3D
     else if (BR.ArenaUI && !(id === 'asc' || ['asc-armory', 'asc-tree', 'asc-altar', 'asc-quests', 'asc-chal', 'asc-ach', 'asc-arcanes'].includes(id))) { const ar = BR.curGame === 'arena' && id !== 'hub' && id !== 'boot'; BR.ArenaUI.bg(ar); if (!ar && !BR.MenuBG.running && !inGame()) BR.MenuBG.start(); }
     document.body.dataset.screen = id;
   };
@@ -422,7 +433,13 @@
               <button class="btn big" data-m="create">${ICO('plus', 18)} Créer un salon</button>
             </div>
             <div class="joincode"><input maxlength="4" placeholder="CODE" class="code-in" autocomplete="off"><button class="btn" data-m="join">Rejoindre</button></div>
-            ${doorsGame() ? `<div class="why">
+            ${arenaGame() && BR.ascMode ? `<div class="why">
+              <h4>L'Ascension entre amis</h4>
+              <ul><li>${ICO('users', 16)} <b>Jusqu'à 4 aventuriers</b> : chacun part avec sa classe et son build du Maître d'armes.</li>
+              <li>${ICO('heart', 16)} <b>Relève tes alliés</b> : un joueur à terre se relève si quelqu'un reste près de lui.</li>
+              <li>${ICO('bulb', 16)} <b>Énigmes et Savoir à plusieurs</b> : leviers, dalles, oral du Professeur Boulon…</li>
+              <li>${ICO('map', 16)} <b>L'hôte choisit la carte et le palier</b> dans le salon.</li></ul>
+            </div>` : doorsGame() ? `<div class="why">
               <h4>Les Portes à plusieurs</h4>
               <ul><li>${ICO('door', 16)} <b>Mêmes salles, mêmes questions</b> pour tout le monde.</li>
               <li>${ICO('users', 16)} <b>Chacun choisit sa porte</b> : si quelqu'un ouvre la bonne, les autres peuvent le suivre.</li>
@@ -580,6 +597,7 @@
         const pk = e.target.closest('[data-pick]');
         if (pk && !pk.disabled && N.room && N.isHost()) {
           const k = pk.dataset.pick, v = pk.dataset.v;
+          if (k === 'amap') BR.store.set('br_asc_map', v);
           N.send({ t: 'settings', [k]: k === 'max' ? +v : k === 'priv' ? v === '1' : v }); Au.ui('click'); return;
         }
         const b = e.target.closest('[data-l]'); if (!b) return; const a = b.dataset.l, r = N.room; if (!r) return;
@@ -661,6 +679,7 @@
   function renderLobby3d(n, r, host, me, diffList, d) {
     n.querySelector('.lset').innerHTML = `<div class="l3-card">
         <div class="l3-mode"><small>MODE</small><b>L'Ascension</b><span>15 étages · bénédictions · entraide</span></div>
+        ${ascMapChips(r, host)}
         <div class="ls-o"><div class="ls-lbl">Palier</div><div class="ls-chips">${diffChips(diffList, r.diff, host)}</div></div>
         ${d.desc ? `<div class="ls-d"><b style="color:${d.color}">${esc(d.name)}</b> — <span class="muted">${esc(d.desc)}</span></div>` : ''}
         <div class="l3-row"><div class="ls-o sm"><div class="ls-lbl">Joueurs</div>${stepper(r.max, host, 4)}</div><div class="ls-o sm"><div class="ls-lbl">Salon</div>${privToggle(!!r.priv, host)}</div></div>
@@ -718,7 +737,7 @@
           if (new Set(Object.values(teams)).size < 2) { UI.toast('Mets les joueurs dans au moins 2 équipes différentes.', 'error'); return; }
         }
         const map = r.map === 'a_random' ? 'a_' + BR.pick(AR().BOSSES).id : r.map;
-        N.send({ t: 'start', seed: (Math.random() * 2 ** 31) >>> 0, map, cfg: { faces: BR.ArenaUI.pickFaces(8), teams, amap: r.map === 'a_asc' && BR.Asc && BR.Asc.selMap ? BR.Asc.selMap() : undefined } }); Au.ui('ok'); return;
+        N.send({ t: 'start', seed: (Math.random() * 2 ** 31) >>> 0, map, cfg: { faces: BR.ArenaUI.pickFaces(8), teams, amap: r.map === 'a_asc' && BR.Asc && BR.Asc.selMap ? (r.amap || BR.Asc.selMap()) : undefined } }); Au.ui('ok'); return;
       }
       const map = r.map === 'random' ? BR.pick(BR.MAPS).id : r.map;
       N.send({ t: 'start', seed: (Math.random() * 2 ** 31) >>> 0, map }); Au.ui('ok');
