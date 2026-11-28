@@ -601,6 +601,11 @@
     scene.add(av.group); av.group.position.set(D.spawn[0], 0, D.spawn[1]); V.av = av; V.pos = av.group.position; V.vel = new V3(); V.vy = 0;
     V.yaw = V.face = av.group.rotation.y = Math.atan2(V.portalPos.x - D.spawn[0], V.portalPos.z - D.spawn[1]);   // face au portail
     V.pops = []; V.arrive = 0.9;
+    const back = VG._last; VG._last = null;
+    if (back && !VG._noRestore && Date.now() - back.at < 15 * 60 * 1000) {
+      V.pos.set(back.x, back.y || 0, back.z); V.yaw = back.yaw; V.face = av.group.rotation.y = back.face; V.pitch = back.pitch; V.dist = back.dist; V.restored = true;
+    }
+    VG._noRestore = false;
     try { BR.AscFX.petals(scene).gather(V.pos.clone(), 2.1, 0.5, ['#ffffff', '#ffe9a8', '#ffd76a'], 70, 0.9); popIn(av.group); } catch (e) { console.warn('village petals', e); V.arrive = 0; }
     V.grounded = true; V.airJumps = 1;
     // un champ de texte d'un autre écran ne doit pas garder le clavier
@@ -617,6 +622,9 @@
   };
   VG.stop = function () {
     if (!V) return;
+    // on retient où l'on était (retour d'un menu) ; libère la souris
+    if (V.pos && !VG._noRestore) VG._last = { x: V.pos.x, y: V.grounded ? V.pos.y : 0, z: V.pos.z, yaw: V.yaw, face: V.face, pitch: V.pitch, dist: V.dist, at: Date.now() };
+    try { if (document.pointerLockElement === V.canvas) document.exitPointerLock(); } catch (e) { /* rien */ }
     cancelAnimationFrame(V.raf); unbind();
     try { (V.netOff || []).forEach(off => off()); if (BR.VNet) BR.VNet.leave(); } catch (e) { console.warn(e); }
     if (V.remote) [...V.remote.keys()].forEach(id => removeRemote(id, false));
@@ -1278,8 +1286,8 @@
         if (em != null) emote(EMOTES[em].id);
       },
       ku: e => { if (!V) return; const code = BR.Keys ? BR.Keys.canon(e.code, 'v') : e.code; V.keys[code] = false; if (code === 'Space' && V.vy > 3 && !V.bounced) V.vy *= 0.55; },   // saut plus court si on relâche tôt
-      md: e => { if (!V || e.button !== 0 && e.button !== 2) return; const ae = document.activeElement; if (ae && ae !== document.body && ae.blur && !(V.chatEl && V.chatEl.contains(ae))) ae.blur(); V.drag = { x: e.clientX, y: e.clientY }; V.lastDrag = V.t; },
-      mm: e => { if (!V || !V.drag) return; const dx = e.clientX - V.drag.x, dy = e.clientY - V.drag.y; V.drag.x = e.clientX; V.drag.y = e.clientY; V.yaw -= dx * 0.006; V.pitch = BR.clamp(V.pitch + dy * 0.004, -0.35, 1.15); V.lastDrag = V.t; },
+      md: e => { if (!V || e.button !== 0 && e.button !== 2) return; if (document.pointerLockElement !== V.canvas && V.canvas.requestPointerLock && !V.busy) { try { V.canvas.requestPointerLock(); } catch (er) { /* rien */ } } const ae = document.activeElement; if (ae && ae !== document.body && ae.blur && !(V.chatEl && V.chatEl.contains(ae))) ae.blur(); V.drag = { x: e.clientX, y: e.clientY }; V.lastDrag = V.t; },
+      mm: e => { if (!V) return; if (document.pointerLockElement === V.canvas) { const k = 0.0022 * ((BR.settings && BR.settings.sens) || 1); V.yaw -= e.movementX * k; V.pitch = BR.clamp(V.pitch + e.movementY * k * (BR.settings && BR.settings.invertY ? -1 : 1), -0.35, 1.15); V.lastDrag = V.t; return; } if (!V.drag) return; const dx = e.clientX - V.drag.x, dy = e.clientY - V.drag.y; V.drag.x = e.clientX; V.drag.y = e.clientY; V.yaw -= dx * 0.006; V.pitch = BR.clamp(V.pitch + dy * 0.004, -0.35, 1.15); V.lastDrag = V.t; },
       mu: () => { if (V) { V.drag = null; V.lastDrag = V.t; } },
       wh: e => { if (V) V.dist = BR.clamp(V.dist + e.deltaY * 0.006, 2.5, 16); },
       bl: () => { if (V) V.keys = {}; },
@@ -1307,7 +1315,7 @@
     if (sp.id === 'portal' && !V.mapGo) { UI.show('asc-maps'); return; }
     if (sp.id === 'portal') {
       // on est aspiré dans le portail, puis la course commence (sur la carte choisie)
-      const mapId = V.mapGo; V.mapGo = null;
+      const mapId = V.mapGo; V.mapGo = null; VG._noRestore = true;
       const c = V.portalPos.clone().add(new V3(0, 3.6, 0));
       V.busy = true; V.suck = { t: 0, p0: V.pos.clone(), c };
       BR.Audio.fx('charge', { len: 1.2, g: 0.9 });
@@ -1320,7 +1328,7 @@
     if (sp.id === 'stall') { UI.show('char', { back: 'asc' }); return; }
     if (sp.id === 'wheel') { V.spin = 1.6; V.busy = true; BR.Audio.fx('spin', { v: 1 }); setTimeout(() => { if (V) V.busy = false; UI.show('asc-altar'); }, 1300); return; }
     if (sp.id === 'obelisk') { const D = Q.data(); let p = Q.selPal() + 1; if (p > D.pal) p = 0; BR.store.set('br_asc_pal', p); paintObelisk(); VG.onChange && VG.onChange(); BR.Audio.fx('reveal', { rate: 1 + p * 0.05 }); V.fx.pillar(new V3(sp.mp[0], 0, sp.mp[1]), { color: Q.palCol(p), r: 1.4, h: 14, life: 0.6 }); return; }
-    if (sp.id === 'sign') { BR.ascMode = false; UI.show('hub'); return; }
+    if (sp.id === 'sign') { VG._noRestore = true; BR.ascMode = false; UI.show('hub'); return; }
     if (sp.id === 'bell') { ringBell(); V.fx.burst(new V3(sp.p[0], V.pos.y + 3, sp.p[1]), { n: 24, color: 0xffd76a, speed: 4, life: 0.9, size: 0.2, grav: 2 }); return; }
     if (sp.id === 'chest') { V.fx.burst(new V3(sp.p[0], V.pos.y + 1.2, sp.p[1]), { n: 40, color: 0xffc83a, speed: 6, life: 1.2, size: 0.22, grav: 8, up: 3 }); Au.fx('reveal', { g: 0.8 });
       // récompense une fois par jour : 40 éclats d'âme (jour mémorisé dans D.st.cime)
