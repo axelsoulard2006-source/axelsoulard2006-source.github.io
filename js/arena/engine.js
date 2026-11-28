@@ -1019,6 +1019,8 @@
       clones: () => S.summons.filter(s => s.isClone && s.owner === f),
       pvp: S.mode === 'duel',
       buff: (k, v, t) => { f.buff[k] = v; f.buff[k + 'T'] = t; },
+      // caméra cinématique (attaques du Berserk) : orbite autour de o.at pendant o.dur secondes, chez le lanceur seulement
+      cine: o => { if (f.kind === 'local' && o && o.at) S.cine = Object.assign({ t: 0, dur: 1.5, r: 4.5, h: 1.8, spin: 1.4, yaw0: S.camYaw + Math.PI * 0.8 }, o); },
       arenaR: R_ARENA(),
       confine: () => confine(f),
       hurtFighter, shakeG: shake,
@@ -1366,6 +1368,17 @@
     if (pos.y < 0.35 && !(S.env && S.env.dungeon)) pos.y = 0.35;
     cam.position.copy(pos);
     cam.lookAt(S.camTgt.clone().addScaledVector(F, 4).setY(S.camTgt.y + 0.2 - Math.sin(pch) * 1.5));
+    // caméra cinématique (ctx.cine) : orbite autour de la cible, fondu d'entrée et de sortie avec la caméra normale
+    if (S.cine) {
+      const C = S.cine; C.t += dt;
+      if (C.t >= C.dur || S.ended) S.cine = null;
+      else {
+        const k = C.t / C.dur, w = Math.min(1, C.t / 0.18, (C.dur - C.t) / 0.25), ang = C.yaw0 + k * C.spin, P = C.at;
+        const cp = new V3(P.x + Math.sin(ang) * C.r, (P.y || 0) + C.h, P.z + Math.cos(ang) * C.r);
+        cam.position.lerp(cp, w);
+        const look = S.camTgt.clone().addScaledVector(F, 4).lerp(new V3(P.x, (P.y || 0) + 1, P.z), w); cam.lookAt(look);
+      }
+    }
     // tremblement (trauma²)
     S.shake = Math.max(0, S.shake - dt * 1.6);
     const tr = S.shake * S.shake;

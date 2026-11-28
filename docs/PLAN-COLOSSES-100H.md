@@ -141,7 +141,11 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - [x] « Essai en course » : un pouvoir trouvé en coffre n'est plus débloqué, il est ajouté à `D.vu` (sauvegardé client + serveur) → -40 % et toujours achetable chez le marchand.
 - [ ] Quête d'éveil Ultra (remplacera la condition provisoire « 10 victoires »)
 
-**Étape 2 — Berserk (§3.3)**, verrouillé derrière le 1er Sceau (ou, en attendant la campagne : battre la Citadelle)
+**Étape 2 — Berserk (§3.3)**
+- [x] v1 jouable : **`js/arena/cls-berserk.js`** — haches jumelles (`AR.WEAPONS.axes`, modèle char_barbarian), +8 % PV, +10 % vitesse ; Rage (énergie qui remonte en frappant/encaissant, régén passive ×0,55) ; marque de duel (+35 % sur la cible marquée, -20 % sur les autres, anneau rouge) ; cinématiques **Brise-Garde** (variante de `ombre`) et **Jugement du bourreau** (variante de `u_lames`) avec caméra en orbite (`ctx.cine` ajouté dans engine.js). Testé en course sans erreur.
+- [x] Verrou : `Q.classLock(cls)` → battre la Citadelle (`st.mapmax >= 2`). Onglet « Verrouillé » chez le Maître d'armes, classe masquée dans le choix en course. À remplacer par « 1er Sceau » quand la campagne existera.
+- [x] Maître d'armes : classes dynamiques, estrade + bannière (haches croisées) + animation pour le Berserk (estrade de secours en [-4.4, 1.0], à côté du brasero : à repositionner si besoin).
+- [ ] Autres pouvoirs propres au Berserk (charge du taureau, hache boomerang, escalade des colosses) ; jauge affichée « Rage » au lieu d'« Énergie » ; arbre de talents du Berserk (`Q.TREES.berserk` absent → onglet arbre vide) ; habillage visuel des autres pouvoirs (noms seulement pour 5 d'entre eux).
 **Étape 3 — Campagne des Sceaux (§3.1)** : Seigneurs, lieutenants, Colosse Originel, dialogues PNJ
 **Étape 4 — Mutant (§3.3)** : mutations par ADN, transformations Ultra
 **Étape 5 — Domaine perso + village saisonnier (§3.4)**

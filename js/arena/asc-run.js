@@ -768,7 +768,7 @@
     if (R.phase === 'start') {
       const S0 = R.start, CL = Q.CLASSES;
       return `<div class="ax-st"><h2>Choisis ta classe</h2><p class="muted">Chaque pouvoir change de forme selon ta classe : la même <b>Tempête de foudre</b> transforme le Chevalier en nuée d'orage, déchaîne un nuage pour le Mage et une pluie de flèches pour l'Archer.</p>
-        <div class="ax-classes">${Object.values(CL).map(c => `<button class="ax-cl ${M.cls === c.id ? 'on' : ''}" data-cls="${c.id}" style="--cc:${c.col}">
+        <div class="ax-classes">${Object.values(CL).filter(c => !(Q.classLock && Q.classLock(c.id))).map(c => `<button class="ax-cl ${M.cls === c.id ? 'on' : ''}" data-cls="${c.id}" style="--cc:${c.col}">
           <div class="cl-art"><img src="${AU.weaponThumb(c.weapon)}" alt=""><i></i></div><b>${c.n}</b><span class="cl-w">${c.look}</span><p>${c.d}</p>
           <div class="cl-kit">${c.kit.concat([c.ult]).map((id, i) => `<div class="${i === 4 ? 'ult' : ''}" title="${esc(Q.skillDesc(id, c.id))}"><img src="${AR.icon(id, 56)}"><kbd>${AR.key(i === 4 ? AR.KEYS.ult : AR.KEYS.skills[i])}</kbd><span>${esc(Q.skillName(id, c.id))}</span></div>`).join('')}</div></button>`).join('')}</div>
         ${M.cls ? `<div class="cl-desc">${Q.CLASSES[M.cls].kit.concat([Q.CLASSES[M.cls].ult]).map(id => `<div><b>${esc(Q.skillName(id, M.cls))}</b><span>${esc(Q.skillDesc(id, M.cls))}</span></div>`).join('')}</div>` : ''}

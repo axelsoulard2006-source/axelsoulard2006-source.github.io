@@ -146,9 +146,9 @@
      ===================================================================== */
   const AV3 = THREE.Vector3;
   const lin = c => new THREE.Color(c).convertSRGBToLinear();
-  const ARM_CLS = ['chevalier', 'mage', 'archer'];
-  const ARM_LOOK = { chevalier: 'survivor', mage: 'mage', archer: 'rogue' };          // héros « de vitrine » des classes
-  const ARM_SPOT = { chevalier: [-3.4, -3.0], mage: [0, -3.9], archer: [3.4, -3.0] };   // estrades (secours si la salle Blender manque)
+  const ARM_CLS = Object.keys(Q.CLASSES);   // chevalier, mage, archer + classes ajoutées (cls-berserk.js…)
+  const ARM_LOOK = { chevalier: 'survivor', mage: 'mage', archer: 'rogue', berserk: 'barbarian', mutant: 'survivor' };          // héros « de vitrine » des classes
+  const ARM_SPOT = { chevalier: [-3.4, -3.0], mage: [0, -3.9], archer: [3.4, -3.0], berserk: [-4.4, 1.0], mutant: [4.4, 1.0] };   // estrades (secours si la salle Blender manque ; berserk/mutant n'ont pas d'estrade dans la salle Blender)
   const ARM_TOP = 0.42, CARD_D = 1.2, CARD_AR = 256 / 360;
   const RAR_T = { commun: 0, rare: 1, epique: 2, legendaire: 3, ultra: 4 };
   const KEYS = () => AR.KEYS.skills.map(k => AR.key(k)).concat([AR.key(AR.KEYS.ult)]);
@@ -256,6 +256,8 @@
       g.fillStyle = hexMix(col, '#000000', 0.2); g.lineWidth = 6;
       g.beginPath(); g.moveTo(0, -46); g.lineTo(40, -32); g.quadraticCurveTo(38, 14, 0, 42); g.quadraticCurveTo(-38, 14, -40, -32); g.closePath(); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(0, -34); g.lineTo(0, 30); g.moveTo(-26, -18); g.lineTo(26, -18); g.stroke();
+    } else if (cls === 'berserk') {
+      for (const sd of [-1, 1]) { g.save(); g.rotate(sd * 0.6); g.fillRect(-5, -70, 10, 140); g.beginPath(); g.moveTo(5, -66); g.quadraticCurveTo(52, -50, 44, -14); g.lineTo(5, -26); g.closePath(); g.fill(); g.restore(); }
     } else if (cls === 'mage') {
       g.lineWidth = 8; g.beginPath(); g.moveTo(-34, 70); g.lineTo(26, -40); g.stroke();
       g.beginPath(); g.arc(30, -48, 15, 0, 7); g.fill();
@@ -422,7 +424,13 @@
       A.chand = new AV3(0, 5.1, -0.6);
     }
     buildHall();
-    ARM_CLS.forEach(cls => { if (!A.spots[cls]) A.spots[cls] = new AV3(ARM_SPOT[cls][0], ARM_TOP, ARM_SPOT[cls][1]); });
+    ARM_CLS.forEach(cls => { if (!A.spots[cls]) A.spots[cls] = new AV3((ARM_SPOT[cls] || [0, 0])[0], ARM_TOP, (ARM_SPOT[cls] || [0, 0])[1]); });
+    // classes sans estrade dans la salle (Berserk…) : socle de pierre + anneau lumineux
+    ARM_CLS.forEach(cls => {
+      if (A.dais[cls]) return; const p = A.spots[cls];
+      const d = new THREE.Mesh(own(new THREE.CylinderGeometry(1.15, 1.3, ARM_TOP, 8)), own(new THREE.MeshStandardMaterial({ color: lin('#8f8474'), roughness: 0.9 }))); d.position.set(p.x, ARM_TOP / 2, p.z); d.receiveShadow = true; scene.add(d);
+      const rg = own(new THREE.TorusGeometry(0.86, 0.035, 4, 32)); rg.rotateX(Math.PI / 2); const mat = own(new THREE.MeshBasicMaterial({ color: lin(CL[cls].col).multiplyScalar(1.3) })), r = new THREE.Mesh(rg, mat); r.position.set(p.x, ARM_TOP + 0.01, p.z); scene.add(r); A.dais[cls] = mat;
+    });
 
     /* ---------- lumières ---------- */
     scene.add(new THREE.HemisphereLight(lin('#ffdcb4'), lin('#3a2a1c'), 0.62));
@@ -564,6 +572,13 @@
           Au.fx('magic', { rate: 0.8 });
           if (H.held[0] && H.held[0].orb) H.orbK = 1;
         });
+      } else if (cls === 'berserk') {
+        av.act('Dualwield_Melee_Attack_Chop', { speed: 0.9 });
+        later(0.3, () => {
+          const c = p.clone().add(new AV3(0, 1.1, 0)).addScaledVector(fwdOf(H), 0.6);
+          Au.fx('swing', { rate: 0.8 }); fx.slash(c, H.yaw, { color: col, r: 1.5, tilt: 1.2, life: 0.3, arc: 2.2 }); fx.slash(c, H.yaw, { color: col, r: 1.5, tilt: -1.2, life: 0.3, arc: 2.2 });
+          fx.burst(c, { n: 20, color: col, speed: 5, life: 0.5, size: 0.14, grav: 6 }); fx.ring(p.clone().setY(ARM_TOP + 0.03), { r1: 2.4, color: col, life: 0.5 });
+        });
       } else {
         av.act('2H_Ranged_Shoot', { speed: 0.85 });
         later(0.32, () => {
@@ -660,11 +675,11 @@
 
     /* ---------- textes HTML ---------- */
     function paintTop() {
-      $('.amr-tabs').innerHTML = ARM_CLS.map(id => { const c = CL[id], L = lvOf(id); return `<button class="amr-tab ${st.cls === id ? 'on' : ''}" data-cls="${id}" style="--cc:${c.col}" title="${esc(c.d)}"><b>${c.n}</b><span>${L ? 'Niv. ' + L.lv : esc(c.look)}</span></button>`; }).join('');
+      $('.amr-tabs').innerHTML = ARM_CLS.map(id => { const c = CL[id], L = lvOf(id); return `<button class="amr-tab ${st.cls === id ? 'on' : ''}" data-cls="${id}" style="--cc:${c.col}" title="${esc(c.d)}"><b>${c.n}</b><span>${Q.classLock && Q.classLock(id) ? ICO('lock', 12) + ' Verrouillé' : L ? 'Niv. ' + L.lv : esc(c.look)}</span></button>`; }).join('');
       const ok = $('.amr-ok'); ok.disabled = !st.cls;
     }
     function paintTags() {
-      $('.amr-tags').innerHTML = ARM_CLS.map(id => { const c = CL[id], L = lvOf(id); return `<div class="amr-tag ${st.cls === id ? 'mine' : ''}" data-cls="${id}" style="--cc:${c.col}">${st.cls === id ? '<em>Ta classe</em>' : ''}<b>${c.n}</b><span>${esc(c.look)}</span>${L ? `<i>Niveau ${L.lv}</i>` : ''}<p>${esc(c.d)}</p></div>`; }).join('');
+      $('.amr-tags').innerHTML = ARM_CLS.map(id => { const c = CL[id], L = lvOf(id); return `<div class="amr-tag ${st.cls === id ? 'mine' : ''}" data-cls="${id}" style="--cc:${c.col}">${st.cls === id ? '<em>Ta classe</em>' : ''}<b>${c.n}</b><span>${esc(c.look)}</span>${L ? `<i>Niveau ${L.lv}</i>` : ''}<p>${esc(Q.classLock && Q.classLock(id) ? Q.classLock(id) : c.d)}</p></div>`; }).join('');
     }
     function paintInfo() {
       if (!st.cls) { $('.amr-info').innerHTML = ''; return; }
@@ -724,6 +739,7 @@
     /* ---------- actions ---------- */
     function chooseClass(cls, opts) {
       if (!CL[cls]) return;
+      const lockMsg = Q.classLock && Q.classLock(cls); if (lockMsg) { Au.ui('error'); UI.toast && UI.toast('Verrouillé — ' + lockMsg); return; }
       const prev = st.cls, changed = prev !== cls;
       st.cls = cls; buildOf(cls);
       if (changed) { st.slot = 0; st.tab = 'skill'; }

@@ -424,7 +424,7 @@
   Q.VARIANTS = V; Q.CLASS_NAMES = NAMES; Q.CLASS_AW = Q.CLASS_AW || {};
   // texte d'éveil (niveau 3 ou 5) propre à la classe, sinon celui de la version de base
   Q.awText = (id, cls, lv) => { const k = lv === 3 ? 0 : 1, c = Q.CLASS_AW[cls] && Q.CLASS_AW[cls][id]; return (c && c[k]) || ((AR.skill(id) || {}).aw || [])[k] || ''; };
-  Q.variant = (cls, id, fn) => { V[cls][id] = fn; };
+  Q.variant = (cls, id, fn) => { (V[cls] = V[cls] || {})[id] = fn; };
   Q.setName = (cls, id, n, d) => { (NAMES[cls] = NAMES[cls] || {})[id] = [n, d]; };
   Q.FXH = { arrowMesh, disposeArrow, shoot, aimDir, arrowFall, bowAnim, puff, bolt, atPoint, SKsword };
 })();
