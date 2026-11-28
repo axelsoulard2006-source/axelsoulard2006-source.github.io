@@ -49,7 +49,7 @@
      Plus tard : Seigneurs uniques (nouveaux modèles), 2 cartes de plus (7 sceaux) et le Colosse Originel. */
   Q.SEIGNEURS = {
     grotte: { boss: 'spider', n: 'La Reine des Cristaux', leg: 'l_cometes' },
-    citadelle: { boss: 'knight', n: 'Le Roi Déchu', leg: 'l_chaines' },
+    citadelle: { boss: 'marionnettiste', n: 'Le Roi-Marionnettiste', leg: 'l_chaines' },   // nouveau Seigneur unique (boss5.js)
     montagne: { boss: 'frost', n: 'La Reine de l\'Hiver', leg: 'l_cyclone' },
     forge: { boss: 'titan', n: 'Le Seigneur de Magma', leg: 'l_javelots' },
     neant: { boss: 'eye', n: 'L\'Œil du Néant', leg: 'l_vide' },

@@ -359,7 +359,8 @@
     } else if (room.kind === 'gardien' || room.kind === 'final') {
       const pool = room.kind === 'final' ? (SG ? [SG.boss] : AR.BOSSES.map(b => b.id)) : fl === 5 ? ['titan', 'spider', 'knight', 'beast'] : ['hydra', 'eye', 'frost', 'storm'];
       room.boss = room.kind === 'final' && SG ? SG.boss : BR.pick(unused(pool), r); R.used.push(room.boss);
-      room.aff = room.kind === 'final' ? ['geant', 'frenetique'].concat(R.pal >= 10 ? affPick(1, ['geant', 'frenetique']) : []) : R.pal >= 5 ? ['enrage'] : [];
+      const uniq = room.kind === 'final' && SG && AR.XBOSS[SG.boss];   // Seigneur unique (boss conçu pour sa salle) : pas « gigantesque »
+      room.aff = room.kind === 'final' ? (uniq ? ['frenetique'] : ['geant', 'frenetique']).concat(R.pal >= 10 ? affPick(1, ['geant', 'frenetique']) : []) : R.pal >= 5 ? ['enrage'] : [];
       const k = room.kind === 'final' ? 1.0 : fl === 5 ? 0.4 : fl > Q.FLOORS ? 0.66 * (1 + 0.12 * (fl - Q.FLOORS)) : 0.66;
       room.bossHp = Math.round(AR.boss(room.boss).hp * k * palHp * (R.pal >= 8 ? 1.25 : 1) * nMul * (room.aff.includes('geant') ? 1.3 : 1) * (room.kind === 'final' && SG ? 1.1 : 1));
       if (room.aff.includes('geant')) diff.dmg *= 1.12;
