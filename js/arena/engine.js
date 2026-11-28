@@ -1375,6 +1375,9 @@
       else {
         const k = C.t / C.dur, w = Math.min(1, C.t / 0.18, (C.dur - C.t) / 0.25), ang = C.yaw0 + k * C.spin, P = C.at;
         const cp = new V3(P.x + Math.sin(ang) * C.r, (P.y || 0) + C.h, P.z + Math.cos(ang) * C.r);
+        // pas à travers les murs du donjon (même garde-fou que la caméra normale)
+        if (S.env && S.env.camClip) S.env.camClip(new V3(P.x, (P.y || 0) + 1.2, P.z), cp);
+        if (cp.y < 0.5) cp.y = 0.5;
         cam.position.lerp(cp, w);
         const look = S.camTgt.clone().addScaledVector(F, 4).lerp(new V3(P.x, (P.y || 0) + 1, P.z), w); cam.lookAt(look);
       }
