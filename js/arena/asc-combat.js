@@ -67,6 +67,11 @@
         b.carapace = true;
       }
       if (a === 'regen') b.regen = true;
+      if (a === 'blinde' || a === 'implacable') {
+        const dmg1 = b.damage, bl = a === 'blinde';
+        b.damage = function (i, dmg, posture, src, opt) { return dmg1.call(b, i, bl ? dmg * 0.75 : dmg, bl ? posture : (posture || 0) * 0.4, src, opt); };
+      }
+      if (a === 'furieux') b.coolMul *= 0.7;
     }
   };
 

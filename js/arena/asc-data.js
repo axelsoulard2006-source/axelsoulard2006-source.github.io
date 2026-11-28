@@ -147,6 +147,9 @@
     rapide: { n: 'Véloce', d: '+25 % de vitesse' },
     geant: { n: 'Gigantesque', d: '+30 % de taille, frappe plus fort' },
     frenetique: { n: 'Frénétique', d: 'Enchaînements plus longs et plus rapides' },
+    blinde: { n: 'Blindé', d: '−25 % de dégâts subis en permanence' },
+    implacable: { n: 'Implacable', d: 'Posture très solide : 60 % de dégâts de posture en moins' },
+    furieux: { n: 'Furieux', d: 'Attaque 30 % plus souvent' },
   };
 
   /* ---------------- défis ---------------- */
