@@ -1,0 +1,147 @@
+# Plan : faire passer COLOSSES : L'ASCENSION de ~4 h à ~100 h
+
+> Document de passation entre sessions Claude Code. Rédigé le 28/11/2026 à partir d'une discussion avec Axel.
+> **Avant de coder quoi que ce soit, lire ce fichier en entier**, puis cocher les cases de la feuille de route (§6) au fur et à mesure.
+> Le jeu est servi directement par GitHub Pages depuis `main` : **chaque push est en ligne immédiatement** pour les joueurs.
+
+---
+
+## 1. État actuel (inventaire du code, nov. 2026)
+
+Mode concerné : **COLOSSES : L'ASCENSION** (`js/arena/asc-*.js` + `village.js`, `boss*.js`, `cls-*.js`, `dungeon*.js`, `horde.js`).
+Le « Colosses classique » (`js/arena/ui.js`, roulette, duels) est caché derrière le code « GMP » (`js/ui.js:262`) — hors sujet.
+
+- **Roguelite façon Hades**, solo ou coop 4 (hôte autoritaire, relais WebSocket `js/net.js`).
+- **15 étages** en 3 actes (`asc-data.js:38`, `Q.FLOORS`). Gardiens étages 5/10, « Colosse Ascendant » au 15 = un des 8 colosses tiré au hasard + affixes (pas de vrai boss final).
+- `makeDoors` (`asc-run.js:293-315`) ne renvoie qu'**une porte** → couloir linéaire. ~moitié des étages = énigmes/quiz.
+- **5 cartes** (`dungeon.js:21-46`) débloquées en chaîne : Grotte ×0,75, Citadelle ×1, Cimes ×1,35, Forge ×1,75, Néant ×2,2. **C'est ça qui fait les ~4 h.**
+- **3 classes** (`asc-classes.js:28-32`) : chevalier, mage, archer. Elles réhabillent les **mêmes 25 pouvoirs** de `data.js:65-120` (18 compétences : 6 communes / 6 rares / 6 épiques / **0 légendaire** ; 7 ultimes). Niveau de pouvoir max 5, éveils aux niv. 3 et 5.
+- **Déblocage des pouvoirs** : uniquement au hasard des coffres en course (`Q.unlockPower`, `asc-data.js:44`, appelé `asc-run.js:162`) → jugé « bizarre » par Axel.
+- **Arbres de talents** (`asc-tree.js`) : 3 branches × 6 rangées par classe, ~45 nœuds / ~71 points, mais 48 points max au niv. 40.
+- **Méta** : éclats d'âme → roue des âmes aléatoire (26 bonus, 105 niveaux, `asc-data.js:166-193`). Paliers 0-10 **globaux** (`asc-data.js:147`). Infini après l'étage 15. 35 succès, bestiaire (8 monstres + 8 colosses), contrats quotidiens/hebdo (`asc-quests.js`), défi hebdo.
+- **8 colosses** (`boss.js`, `boss2.js`, `boss3.js`) : Titan, Hydre, Arachnide, Œil abyssal, Chevalier déchu, Béhémoth, Sorcière de givre, Oiseau-tonnerre. Aucun n'est lié à une carte.
+- **Village** (`village.js`) : 3D, PNJ décoratifs sans dialogue, aucune boutique permanente, coffre de l'Arbre-Monde sans récompense (`village.js:1306`), ambiance nuit codée mais inutilisée (`village.js:43`).
+- **Sauvegarde** : `Acc.p.asc` (serveur, via `js/account.js` → relais Render `/api/save`) + copie `localStorage` `br_asc_<pseudo>`. Normalisation/plafonds dans `normD` (`asc-run.js:21-57`).
+
+### Pièges techniques connus
+- **Plafonds de sauvegarde dans `normD`** (`asc-run.js:30-34`) : `st` 80 clés, `bes` 40, `ach` 120 (déjà ~83 utilisées), nœuds 120, pouvoirs 40. À relever AVANT d'ajouter succès/bestiaire/pouvoirs. Vérifier aussi si le serveur (`backrooms-relay`, autre dépôt) valide/tronque la taille.
+- **Liste des classes en dur** `['chevalier','mage','archer']` : `normD` (`asc-run.js:30`), `asc-tree.js:18`, `asc-meta.js:79`. À rendre dynamique (lire `Q.CLASSES` ou équivalent) avant d'ajouter Berserk/Mutant.
+- API d'extension existante : `Q.variant` / `Q.setName` (`asc-classes.js:420-428`), bus d'évènements `Q.on/emit` (`asc-combat.js:10-17`), tables `Q.BOONS`, `Q.CURSES`, `Q.AFFIX`, `Q.DEFIS`, `Q.PALIERS`, `Q.UNLOCKS`.
+- Code mort réutilisable : UI d'offres/boutique/relance `asc-run.js:781-847`, `makeShop` (`:609`), `M.rerolls` jamais utilisable, tableau `ups` vide (`:529`), `biomeLabel` figé « La Citadelle » (`:744`).
+- Gros fichiers d'assets (`assets-*.js`, 1-19 Mo) : ne pas les lire en entier.
+
+---
+
+## 2. Décisions d'Axel
+
+| # | Idée | Statut |
+|---|---|---|
+| 1 | Campagne des 7 Sceaux (Seigneurs par carte, vrai boss final) | ✅ validée |
+| 2 | Carte à embranchements / portes multiples | ❌ **refusée — ne pas faire** |
+| 3 | Refonte des pouvoirs (raretés Légendaire + Ultra, Marchand au village) | ✅ validée (version révisée §3.2) |
+| 4 | Nouvelles classes : **Berserk** et **Mutant** uniquement, **les deux à débloquer** (aucune dispo dès le début) | ✅ validée (§3.3) |
+| 5 | Duos/bonus d'ensemble/reliques | non discuté — optionnel |
+| 6 | Village qui se reconstruit | ✅ validée **avec la version 2 couches** (§3.4) à cause du multi |
+| 7 | Pacte de difficulté modulable par carte et par classe | ✅ validée |
+| 8 | Endgame (raids 4 joueurs, primordiaux, saisons Infini, boss rush) | ✅ validée |
+| 9 | Variété (serviteurs, affixes, défis, mini-boss par carte, boss secret) | ✅ validée |
+
+Principe directeur : **les 100 h doivent venir de contenu et d'objectifs, pas de chiffres gonflés.**
+
+---
+
+## 3. Spécifications
+
+### 3.1 Campagne des 7 Sceaux (~20 h)
+- Chaque carte reçoit un **Seigneur colosse unique** (mécaniques propres) ; les 8 colosses actuels deviennent des **lieutenants** répartis par carte (2 par carte).
+- Ajouter **2 cartes** (ex. Marais engloutis, Cité céleste) → 7 sceaux.
+- **Boss final : le Colosse Originel**, multi-phases avec changements d'arène, accessible après les 7 sceaux. Fin cachée : le battre à palier élevé avec chaque classe.
+- Les PNJ du village obtiennent des **dialogues** qui évoluent avec les victoires/morts (récit progressif).
+
+### 3.2 Pouvoirs (~20 h)
+**Nouvelle échelle** (pool commun, réhabillé par classe comme aujourd'hui) :
+
+| Rareté | Compétences (actuel → cible) |
+|---|---|
+| Commun | 6 → 8 |
+| Rare | 6 → 10 |
+| Épique | 6 → 10 |
+| **Légendaire** | 0 → 8 (effets qui changent le gameplay) |
+| **Ultra** (nouvelle) | 0 → 4-6 ; **un seul équipable** ; visuel doré irisé + effet d'écran |
+
++ ultimes Légendaire/Ultra en conséquence. Ajouter `ultra` à `AR.RMULT` (`data.js`), aux couleurs/UI de rareté, à `asc-data.js`.
+
+**Déblocage (remplace le pur hasard des coffres)** :
+1. **Marchand d'Arcanes au village** : vend des parchemins de pouvoir contre éclats d'âme. Communs/rares toujours en stock ; 3 emplacements épiques en rotation quotidienne (graine = date, comme `asc-quests.js`) ; un légendaire en « vitrine » de temps en temps, très cher.
+2. **Essai en course** : un pouvoir trouvé dans un coffre n'est utilisable **que pour la course** ; ensuite il apparaît chez le marchand avec réduction. (Modifier `asc-run.js:162` : ne plus appeler `Q.unlockPower` directement, stocker l'id dans une liste « essayés ».)
+3. **Légendaires** : chaque Seigneur (§3.1) donne son légendaire à la première victoire.
+4. **Ultra** : quête d'éveil = légendaire au niv. 5 + matériau du Colosse Originel + épreuve solo dans une salle dédiée.
+
+### 3.3 Nouvelles classes (~15 h) — **toutes deux à débloquer**
+**Berserk** — déblocage : battre le 1er Sceau (pas dispo au départ).
+- Deux haches ; quasi aucune zone (un petit moulinet), **énormes dégâts mono-cible**, se déplace très vite (ruées courtes en chaîne).
+- Ressource **Rage** (au lieu de l'énergie) : se remplit en frappant ET en encaissant.
+- **Marque de duel** : verrouille une cible → bonus contre elle, malus face aux foules.
+- **Attaques cinématiques** (cœur de la classe) : coupe caméra + ralenti + ennemi saisi + joueur invulnérable. Ex. « Brise-Garde » : accroche, 6 coups, projette en l'air, saute, écrase. Sur colosse géant : **escalade** du boss et frappe d'un point faible.
+- Ultime légendaire « Jugement du Bourreau » : temps figé, caméra en orbite, 12 coups en 2,5 s, coup final.
+- Coop : cinématiques seulement sur cible marquée ou posture brisée ; **pas de pause du jeu** pour les autres (ils voient la scène de l'extérieur). Caméra locale uniquement.
+
+**Mutant** — déblocage difficile : battre les 8 colosses + trouver le laboratoire secret du Néant.
+- **5 emplacements corporels** : Bras (attaque de base), Jambes (esquive/mobilité), Dos (compétences), Peau (passif), Tête (ultime).
+- Exemples : bras de pierre (lent, énorme), lames de mante, tentacule (portée + attraction) ; pattes de sauterelle ; ailes, pattes d'araignée ; carapace ; gueule, yeux laser.
+- **ADN de colosse** : chaque colosse vaincu donne sa mutation (Hydre → bras à 3 têtes, Titan → poing de magma, Oiseau-tonnerre → ailes électriques…). Le bestiaire devient une collection.
+- **Instabilité** : plus de mutations fortes = plus de dégâts, mais perte de PV lente / mutation incontrôlée.
+- **Ultra = transformations complètes** : **Dragon Primordial** (dragon géant ~10 s, vol, coup final = énorme rayon de souffle qui balaie puis explose), Golem Titan, Kraken.
+- Technique : `js/avatar.js` + `lib/GLTFLoader.js` existent → remplacement de parties du modèle ; transformation = modèle complet qui remplace le joueur.
+
+### 3.4 Village en 2 couches (~10 h)
+Problème soulevé par Axel : un village commun = un joueur qui arrive 2 mois plus tard n'a rien à construire.
+- **Domaine perso** (derrière le village) : forge, bibliothèque, laboratoire du Mutant… construits avec SES matériaux (lâchés par les boss). C'est là que se débloquent les améliorations de puissance. Sauvegardé dans le profil du joueur.
+- **Village commun** = social + saisons : chantiers communautaires (récompenses **uniquement cosmétiques**) ; à chaque saison un colosse attaque le village → reconstruction collective, donc les nouveaux arrivent toujours au bon moment. (Nécessite un état partagé côté serveur `backrooms-relay`.)
+- **Rattrapage** : matériaux ×2 pour les nouveaux jusqu'au 2e Sceau ; **insignes de mentor** pour les vétérans qui jouent avec des débutants (→ cosmétiques).
+- Bonus : activer le cycle jour/nuit (`village.js:43`), récompense au coffre de l'Arbre-Monde (`village.js:1306`).
+
+### 3.5 Pacte de difficulté (~20 h)
+Remplacer les paliers 0-10 globaux par 12-15 conditions réglables individuellement (boss enragés, pas de soin au feu de camp, chrono, élites doublées…). **Score de chaleur par carte ET par classe**, récompenses par seuil. Corrige l'exploit actuel (monter les paliers sur la carte facile).
+
+### 3.6 Endgame (15 h+)
+Raids 4 joueurs (2 colosses simultanés, mécaniques de coordination : plaques, bouclier partagé, cibles liées) ; Colosses primordiaux (versions corrompues post-campagne) ; boss rush chronométré ; saisons de l'Infini (modificateurs + classement + cosmétiques) ; relier l'Ascension aux `points` du compte (skins/auras).
+
+### 3.7 Variété
+Serviteurs 6 → ~20 (famille par carte) ; affixes 6 → 15 ; défis 3 → 12 ; un mini-boss par carte ; un boss secret dans le Néant.
+
+---
+
+## 4. Répartition visée des ~100 h
+Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte 20 · Endgame 15+.
+
+---
+
+## 5. Contraintes de travail
+- Axel a peu de crédits : **avancer par petites étapes livrables**, du moins coûteux au plus coûteux.
+- Tester en local avant de pousser (le site est en ligne dès le push). Le jeu se lance en servant la racine en statique (ex. `npx serve .`), puis hub → COLOSSES.
+- Garder le style de code existant (fichiers IIFE, namespaces `BR`, `BR.Arena`/`AR`, `Q` pour l'Ascension, commentaires en français).
+- Répondre en français à Axel.
+
+---
+
+## 6. Feuille de route (cocher au fur et à mesure)
+
+**Étape 0 — préparation (peu coûteux)**
+- [x] Plan de passation écrit (ce fichier) + `CLAUDE.md`
+- [x] Texte du catalogue « 10 étages » → 15 (`js/catalog.js:7`)
+- [ ] Relever les plafonds de `normD` (`asc-run.js:30-34`) + vérifier les limites côté serveur
+- [ ] Rendre la liste des classes dynamique (`normD`, `asc-tree.js:18`, `asc-meta.js:79`)
+
+**Étape 1 — pouvoirs (§3.2)**
+- [ ] Rareté `ultra` (données + UI + couleurs)
+- [ ] 8 compétences légendaires + nouveaux communs/rares/épiques (logique dans `skills.js`, habillages dans `cls-*.js`)
+- [ ] Marchand d'Arcanes au village (point d'interaction dans `village.js:20-29` / `1283-1309`)
+- [ ] « Essai en course » au lieu du déblocage direct (`asc-run.js:162`)
+
+**Étape 2 — Berserk (§3.3)**, verrouillé derrière le 1er Sceau (ou, en attendant la campagne : battre la Citadelle)
+**Étape 3 — Campagne des Sceaux (§3.1)** : Seigneurs, lieutenants, Colosse Originel, dialogues PNJ
+**Étape 4 — Mutant (§3.3)** : mutations par ADN, transformations Ultra
+**Étape 5 — Domaine perso + village saisonnier (§3.4)**
+**Étape 6 — Pacte (§3.5)**
+**Étape 7 — Endgame + variété (§3.6, §3.7)**
