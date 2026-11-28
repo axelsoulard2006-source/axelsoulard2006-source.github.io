@@ -114,13 +114,13 @@
      ===================================================================== */
   DG.PUZZLES.lames = {
     n: 'Le couloir des lames', d: 'Traverse le couloir sans te faire hacher', win: 'COULOIR TRAVERSÉ', winSub: 'Tous tes membres sont encore là',
-    hint: 'Traverse le couloir ! Observe le rythme des lames et des pics avant de foncer. L\'esquive (Maj) aide beaucoup.',
+    hint: 'Traverse le couloir ! Le sol rougit avant les pics, les buses fument avant de cracher. L\'esquive (Maj) aide beaucoup.',
     layout(B, room, rng) {
       const Lr = rect(B, 26, 64), hz = Lr.hz;
-      // poutres du plafond qui portent les haches
       const zs = [-16, -2, 12], blades = [], spikes = [], jets = [];
-      // le passage piégé est étroit (les lames balaient toute sa largeur)
+      // le passage piégé est étroit (les lames balaient toute sa largeur) ; les bas-côtés sont murés jusqu'aux poutres : aucun chemin libre
       B.wall(-6.6, -21, -6.6, 23, 4.6, 0.9); B.wall(6.6, -21, 6.6, 23, 4.6, 0.9);
+      for (const sx of [-1, 1]) B.box('wall', sx * 9.85, 4.8, 1, 6.5, 9.6, 44, 0, true);
       zs.forEach((z, i) => { B.box('wood', 0, 10.2, z, 26, 0.7, 0.8); blades.push({ z, ph: rng() * 6.28, sp: 1.6 + i * 0.25 + rng() * 0.3, A: 1.15 }); });
       // champs de pics
       [[-10, -6.5], [4, 7.5], [17, 21]].forEach(([z0, z1], i) => { spikes.push({ z0, z1, ph: rng() * 3, per: 2.6 + i * 0.3 }); B.box('metal', 0, 0.02, (z0 + z1) / 2, 12.2, 0.04, z1 - z0); });
@@ -132,21 +132,37 @@
     },
     start(P) {
       const D = P.data, S = P.S;
-      P.sign = signAt(P, [{ t: 'LE COULOIR DES LAMES', s: 64, c: '#ffd76a' }, { t: 'Observe le rythme…', s: 44 }, { t: '…puis fonce.', s: 40, c: '#cfc2a0' }]);
-      const metal = new THREE.MeshStandardMaterial({ color: L('#8a8e96'), roughness: 0.25, metalness: 0.9 }), chainM = new THREE.MeshStandardMaterial({ color: L('#3a3a40'), roughness: 0.5, metalness: 0.8 });
-      P.mats = [metal, chainM];
+      P.sign = signAt(P, [{ t: 'LE COULOIR DES LAMES', s: 64, c: '#ffd76a' }, { t: 'Le sol rougit avant les pics.', s: 40 }, { t: 'Les buses fument avant de cracher.', s: 36, c: '#cfc2a0' }]);
+      const metal = new THREE.MeshStandardMaterial({ color: L('#9aa0aa'), roughness: 0.2, metalness: 0.95 }), chainM = new THREE.MeshStandardMaterial({ color: L('#3a3a40'), roughness: 0.5, metalness: 0.8 });
+      const edgeM = new THREE.MeshStandardMaterial({ color: L('#e8eef8'), emissive: L('#ff3a2a'), emissiveIntensity: 0.25, roughness: 0.1, metalness: 1 });
+      const tipM = new THREE.MeshStandardMaterial({ color: L('#7a1010'), roughness: 0.4, metalness: 0.6, emissive: L('#3a0000') });
+      P.mats = [metal, chainM, edgeM, tipM]; P.geos = [];
+      const own = g => { P.geos.push(g); return g; };
+      // haches pendulaires : chaîne + demi-lune à tranchant brillant + ombre au sol
       D.blades.forEach(b => {
         const g = new THREE.Group(); g.position.set(0, 9.8, b.z); S.scene.add(g);
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 7.6, 6), chainM); rod.position.y = -3.8; g.add(rod);
-        const head = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.18, 24, 1, false, -Math.PI / 2, Math.PI), metal); head.rotation.x = Math.PI / 2; head.rotation.z = Math.PI / 2; head.position.y = -8.1; head.castShadow = true; g.add(head);
-        b.g = g; b.geos = [rod.geometry, head.geometry];
+        const rod = new THREE.Mesh(own(new THREE.CylinderGeometry(0.08, 0.08, 7.6, 6)), chainM); rod.position.y = -3.8; g.add(rod);
+        const head = new THREE.Mesh(own(new THREE.CylinderGeometry(1.5, 1.5, 0.18, 24, 1, false, -Math.PI / 2, Math.PI)), metal); head.rotation.x = Math.PI / 2; head.rotation.z = Math.PI / 2; head.position.y = -8.1; head.castShadow = true; g.add(head);
+        const edge = new THREE.Mesh(own(new THREE.TorusGeometry(1.5, 0.07, 4, 32, Math.PI)), edgeM); edge.rotation.z = Math.PI; edge.position.y = -8.1; g.add(edge);
+        const hub = new THREE.Mesh(own(new THREE.SphereGeometry(0.32, 10, 8)), chainM); hub.position.y = -8.1; g.add(hub);
+        const sh = new THREE.Mesh(own(new THREE.PlaneGeometry(3.2, 1.2)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.06, b.z); S.scene.add(sh); P.mats.push(sh.material);
+        b.g = g; b.sh = sh; b.prevTh = 0;
       });
+      // pics : plaque d'alerte (rougit avant la sortie) + pointes ensanglantées
       D.spikes.forEach(sp => {
-        const g = new THREE.Group(); S.scene.add(g); const cg = new THREE.ConeGeometry(0.16, 0.9, 5);
-        for (let x = -5.6; x <= 5.6; x += 1.12) for (let z = sp.z0 + 0.4; z <= sp.z1 - 0.3; z += 1.1) { const c = new THREE.Mesh(cg, metal); c.position.set(x, 0, z); g.add(c); }
-        sp.g = g; sp.cg = cg; sp.up = 0;
+        const g = new THREE.Group(); S.scene.add(g); const cg = own(new THREE.ConeGeometry(0.16, 0.9, 5)), tg = own(new THREE.ConeGeometry(0.07, 0.3, 5)); tg.translate(0, 0.3, 0);
+        for (let x = -5.6; x <= 5.6; x += 1.12) for (let z = sp.z0 + 0.4; z <= sp.z1 - 0.3; z += 1.1) { const c = new THREE.Mesh(cg, metal); c.position.set(x + (Math.random() - 0.5) * 0.2, 0, z); const tip = new THREE.Mesh(tg, tipM); c.add(tip); g.add(c); }
+        const wm = new THREE.MeshBasicMaterial({ color: L('#ff2a1a').multiplyScalar(1.4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+        const warn = new THREE.Mesh(own(new THREE.PlaneGeometry(12, sp.z1 - sp.z0)), wm); warn.rotation.x = -Math.PI / 2; warn.position.set(0, 0.07, (sp.z0 + sp.z1) / 2); S.scene.add(warn); P.mats.push(wm);
+        sp.g = g; sp.up = 0; sp.warn = warn;
       });
-      D.jets.forEach(j => { j.on = false; });
+      // buses : langue de feu (cône additif) + lumière
+      D.jets.forEach(j => {
+        const fm = new THREE.MeshBasicMaterial({ color: L('#ff8a2a').multiplyScalar(2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+        const cone = new THREE.Mesh(own(new THREE.ConeGeometry(1.1, 12, 16, 1, true)), fm); cone.geometry.translate(0, -6, 0); cone.rotation.z = j.side > 0 ? -Math.PI / 2 : Math.PI / 2; cone.position.set(j.side * 5.9, 1.2, j.z); S.scene.add(cone); P.mats.push(fm);
+        const lt = new THREE.PointLight(L('#ff7a2a'), 0, 12, 2); lt.position.set(j.side * 3, 1.6, j.z); S.scene.add(lt);
+        j.on = false; j.cone = cone; j.lt = lt;
+      });
     },
     update(P, dt, t) {
       const D = P.data, S = P.S, me = S.me, mp = me.pos;
@@ -154,31 +170,46 @@
         if (!b.g) return;
         const th = Math.sin(t * b.sp + b.ph) * b.A; b.g.rotation.z = th;
         const tx = Math.sin(th) * 8.1, ty = 9.8 - Math.cos(th) * 8.1;
+        b.sh.position.x = tx; b.sh.material.opacity = 0.2 + 0.25 * (1 - Math.abs(th) / b.A);
+        // passage au point bas : sifflement + étincelles au bout de la lame
+        if (Math.sign(th) !== Math.sign(b.prevTh) && Math.abs(mp.z - b.z) < 22) BR.Audio.fx('swing', { g: 0.35, rate: 0.55 });
+        if (Math.abs(th) < 0.5 && Math.random() < dt * 40) S.fx.spark(new V3(tx, ty - 1.4, b.z), new V3(-Math.cos(th) * 6 * Math.sign(th - b.prevTh || 1), 1, (Math.random() - 0.5) * 2), { color: 0xffd0a0, life: 0.25, size: 0.25, size1: 0.02 });
+        b.prevTh = th;
         if (me.alive && Math.abs(mp.z - b.z) < 0.9 && Math.hypot(mp.x - tx, (mp.y + 0.9) - ty) < 1.7) {
-          const dir = new V3(Math.sign(mp.x - tx) || 1, 0, -1).normalize(); hurtMe(P, 0.1, dir, 6);
+          const dir = new V3(Math.sign(mp.x - tx) || 1, 0, -1).normalize();
+          if (hurtMe(P, 0.1, dir, 6)) { S.fx.burst(me.center(), { n: 24, color: 0xff3a2a, speed: 9, life: 0.5, grav: 12 }); BR.Audio.fx('crit', { g: 0.5 }); }
         }
       });
       D.spikes.forEach(sp => {
         if (!sp.g) return;
         const c = ((t + sp.ph) % sp.per) / sp.per, want = c > 0.62 ? 1 : c > 0.5 ? 0.25 : 0;
-        if (want > sp.up && want === 1 && sp.up < 0.5) BR.Audio.fx('parry', { g: 0.25, rate: 1.4 });
+        // alerte : le sol rougit (de plus en plus vite) juste avant la sortie
+        const warnK = c > 0.32 && c <= 0.62 ? (c - 0.32) / 0.3 : 0;
+        sp.warn.material.opacity = warnK * (0.25 + 0.2 * Math.sin(t * (12 + warnK * 30)));
+        if (want > sp.up && want === 1 && sp.up < 0.5) { BR.Audio.fx('parry', { g: 0.3, rate: 1.4 }); if (Math.abs(mp.z - (sp.z0 + sp.z1) / 2) < 12) BR.Arena.shake(0.12); for (let k = 0; k < 8; k++) S.fx.spark(new V3((Math.random() - 0.5) * 11, 0.2, sp.z0 + Math.random() * (sp.z1 - sp.z0)), new V3(0, 5, 0), { color: 0xcfd8e6, life: 0.2, size: 0.2, size1: 0.02 }); }
         sp.up += (want - sp.up) * Math.min(1, dt * (want > sp.up ? 22 : 6)); sp.g.position.y = -0.95 + sp.up * 0.95;
-        if (sp.up > 0.8 && me.alive && mp.z > sp.z0 && mp.z < sp.z1 && mp.y - (me.gy || 0) < 0.4) hurtMe(P, 0.08, new V3(0, 0, -1), 9);
+        if (sp.up > 0.8 && me.alive && mp.z > sp.z0 && mp.z < sp.z1 && mp.y - (me.gy || 0) < 0.4) { if (hurtMe(P, 0.08, new V3(0, 0, -1), 9)) S.fx.burst(me.pos.clone().setY(0.4), { n: 18, color: 0xb01010, speed: 6, up: 2, life: 0.5, grav: 14 }); }
       });
       D.jets.forEach(j => {
         const c = ((t + j.ph) % j.per) / j.per, on = c > 0.6;
+        // préavis : la buse fume et crépite
+        if (c > 0.42 && c <= 0.6 && Math.random() < dt * 14) S.fx.burst(new V3(j.side * 5.8, 1.3, j.z), { n: 2, color: 0x3a3430, kind: 'smoke', speed: 1.5, up: 0.5, life: 0.8, size: 0.4, size1: 1.2, grav: -1, drag: 2, alpha: 0.6 });
+        if (c > 0.52 && c <= 0.6 && Math.random() < dt * 20) S.fx.spark(new V3(j.side * 5.8, 1.2, j.z), new V3(-j.side * 3, 0.5, 0), { color: 0xffb04a, life: 0.2, size: 0.2 });
+        const fl = on ? Math.min(1, (c - 0.6) * 12) * (0.85 + Math.random() * 0.15) : 0;
+        j.cone.material.opacity = fl * 0.75; j.cone.scale.set(1 + Math.random() * 0.12, 0.25 + fl * 0.75, 1 + Math.random() * 0.12); j.lt.intensity = fl * 3;
         if (on && Math.random() < dt * 60) S.fx.spark(new V3(j.side * 5.9, 1.2, j.z), new V3(-j.side * (9 + Math.random() * 5), (Math.random() - 0.3) * 1.5, (Math.random() - 0.5) * 1.5), { color: 0xff7a2a, life: 0.55, size: 0.5 });
-        if (on && !j.on) BR.Audio.fx('fire', { g: 0.35 });
+        if (on && !j.on) { BR.Audio.fx('fire', { g: 0.45 }); if (Math.abs(mp.z - j.z) < 10) BR.Arena.shake(0.1); }
         j.on = on;
-        if (on && me.alive && Math.abs(mp.z - j.z) < 1.1 && mp.y < 2.2 && c > 0.64) hurtMe(P, 0.07, new V3(0, 0, -1), 5);
+        if (on && me.alive && Math.abs(mp.z - j.z) < 1.1 && mp.y < 2.2 && c > 0.64) { if (hurtMe(P, 0.07, new V3(0, 0, -1), 5)) S.fx.burst(me.center(), { n: 20, color: 0xff7a2a, speed: 6, up: 2, life: 0.6, grav: -2 }); }
       });
       if (!P.solved && me.alive && mp.z > D.goalZ) P.solve(1);
     },
     dispose(P) {
       const D = P.data, S = P.S;
-      D.blades.forEach(b => { if (b.g) { S.scene.remove(b.g); b.geos.forEach(g => g.dispose()); } });
-      D.spikes.forEach(sp => { if (sp.g) { S.scene.remove(sp.g); sp.cg.dispose(); } });
-      (P.mats || []).forEach(m => m.dispose()); if (P.sign) P.sign.dispose();
+      D.blades.forEach(b => { if (b.g) S.scene.remove(b.g); if (b.sh) S.scene.remove(b.sh); });
+      D.spikes.forEach(sp => { if (sp.g) S.scene.remove(sp.g); if (sp.warn) S.scene.remove(sp.warn); });
+      D.jets.forEach(j => { if (j.cone) S.scene.remove(j.cone); if (j.lt) S.scene.remove(j.lt); });
+      (P.geos || []).forEach(g => g.dispose()); (P.mats || []).forEach(m => m.dispose()); if (P.sign) P.sign.dispose();
     },
   };
 
