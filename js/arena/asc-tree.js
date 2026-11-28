@@ -260,6 +260,54 @@
       G.uecho('ar', 'Écho du chasseur', ['ar_u_cast']),
       KEY('u', 5, 2, 'ar_k_legion', 'skull', 'Garnison d\'os', 'Ton ultime fait aussi surgir des squelettes arbalétriers qui tirent 12 s.', ['ar_u_cast']),
     ],
+    /* ------------------------------ BERSERK (cls-berserk.js) ------------------------------ */
+    berserk: [
+      // ARME
+      N('w', 0, 0, 'bk_entaille', 'blade', 'Entaille profonde', ['Tous les 3 coups de hache sur ta proie marquée : une entaille de plus (40).', 'Entaille de 80.']),
+      N('w', 0, 1, 'bk_rage', 'flame', 'Sang chaud', ['Chaque coup de hache te rend 2 de rage en plus.', '4 de rage en plus.']),
+      N('w', 0, 2, 'bk_cuir', 'shield', 'Peau tannée', ['Toutes les 8 touches de hache : bouclier de 50 PV.', 'Bouclier de 100 PV.']),
+      N('w', 1, 0, 'bk_lancer', 'bounce', 'Hache volante', 'Le dernier coup du combo lance une hache spectrale droit devant (12 m, traverse tout).', { req: ['bk_entaille'] }),
+      N('w', 1, 1, 'bk_furie', 'roar', 'Furie', 'À rage pleine, tes coups de hache sont tous critiques.', { req: ['bk_rage'] }),
+      N('w', 1, 2, 'bk_sang', 'heart', 'Soif de sang', ['Chaque ennemi achevé à la hache te soigne de 25 PV.', '50 PV par ennemi achevé.'], { req: ['bk_cuir'] }),
+      N('w', 2, 0, 'bk_traque', 'dash', 'Traqueur', 'Après une esquive, ton prochain coup de hache est un critique garanti qui projette.', { req: ['bk_lancer'] }),
+      N('w', 2, 1, 'bk_hurle', 'roar', 'Hurlement', ['Toutes les 12 touches de hache, tu pousses un hurlement : onde de 6 m qui étourdit 0,8 s.', 'Toutes les 8 touches.'], { req: ['bk_furie'] }),
+      N('w', 2, 2, 'bk_tenace', 'heart2', 'Indomptable', ['+120 PV max.', '+240 PV max.'], { req: ['bk_sang'] }),
+      N('w', 3, 0, 'bk_grace', 'skull', 'Coup de grâce', ['Tous les 5 coups sur ta proie marquée : un coup vertical énorme (160) qui l\'étourdit 0,4 s.', 'Coup de 320.'], { req: ['bk_traque'] }),
+      N('w', 3, 1, 'bk_chute', 'star', 'Chute du titan', 'Ton attaque plongeante (attaque en l\'air) fait trembler le sol sur 4 m (140).', { req: ['bk_hurle'] }),
+      N('w', 3, 2, 'bk_rancune', 'drop', 'Rancune', ['Chaque tranche de 100 dégâts reçus : +10 rage et +4 % d\'ultime.', '+20 rage et +8 % d\'ultime.'], { req: ['bk_tenace'] }),
+      N('w', 4, 0, 'bk_jumelles', 'swords', 'Haches jumelles', ['Le dernier coup du combo frappe une seconde fois l\'ennemi le plus proche (100).', 'Seconde frappe de 200.'], { req: ['bk_grace'] }),
+      N('w', 4, 2, 'bk_immortel', 'shield2', 'Berserk immortel', ['+8 % de PV max.', '+16 % de PV max.'], { req: ['bk_rancune', 'bk_chute'] }),
+      KEY('w', 5, 0, 'bk_k_tempete', 'spin', 'Tempête de haches', 'Toutes les 10 touches de hache, 6 haches spectrales jaillissent de toi en étoile.', ['bk_jumelles']),
+      KEY('w', 5, 2, 'bk_k_bain', 'heart', 'Bain de sang', 'Sous 35 % de PV, chaque coup de hache est critique et te soigne de 15 PV.', ['bk_immortel']),
+      // POUVOIRS
+      G.rech('bk', 'Impatience'),
+      N('p', 0, 1, 'bk_p_rage', 'flame', 'Rage contenue', ['Chaque pouvoir lancé te rend 10 de rage.', '20 de rage.']),
+      N('p', 0, 2, 'bk_p_bouc', 'shield', 'Peau de fer', ['Chaque pouvoir lancé te donne un bouclier de 60 PV.', 'Bouclier de 120 PV.']),
+      N('p', 1, 0, 'bk_p_bg', 'swords', 'Brise-Garde : +2 coups', ['Brise-Garde enchaîne 2 coups de plus.', '4 coups de plus.'], { req: ['bk_p_rech'], sk: 'ombre' }),
+      N('p', 1, 1, 'bk_p_crit', 'target', 'Instinct du prédateur', 'Après chaque pouvoir lancé, ton prochain coup de hache est un critique garanti.', { req: ['bk_p_rage'] }),
+      N('p', 1, 2, 'bk_p_dash', 'boot', 'Élan', 'Chaque pouvoir lancé te rend une charge d\'esquive.', { req: ['bk_p_bouc'] }),
+      G.kill('bk', 'Carnage', ['bk_p_bg']),
+      N('p', 2, 1, 'bk_p_proie', 'eye', 'Proie désignée', ['Ta marque de duel donne +45 % de dégâts (au lieu de 35 %).', '+55 % de dégâts.'], { req: ['bk_p_crit'] }),
+      G.echo('bk', 'Premier sang', ['bk_p_dash']),
+      N('p', 3, 0, 'bk_p_combo', 'roar', 'Déchaînement', 'Lancer 3 pouvoirs différents en 8 s : onde de rage de 7 m qui étourdit 1 s.', { req: ['bk_p_kill'] }),
+      N('p', 3, 2, 'bk_p_saigne', 'heart', 'Saignée', ['Chaque pouvoir lancé te soigne de 30 PV.', '60 PV.'], { req: ['bk_p_echo', 'bk_p_proie'] }),
+      N('p', 4, 1, 'bk_p_ener', 'battery', 'Ivresse', ['Chaque pouvoir lancé réduit les autres recharges de 0,5 s.', 'De 1 s.'], { req: ['bk_p_combo', 'bk_p_saigne'] }),
+      G.dbl('bk', 'Double frappe', ['bk_p_ener']),
+      KEY('p', 5, 2, 'bk_k_ombre', 'ghost', 'Ombre du berserk', 'Tous les 4 pouvoirs lancés, un double spectral te rejoint et copie tes attaques.', ['bk_p_ener']),
+      // ULTIME
+      G.upret('bk', 'Bouillonnement'), G.ukill('bk', 'Trophées'), G.uinv('bk', 'Transe'),
+      N('u', 1, 0, 'bk_u_hurt', 'drop', 'Douleur utile', ['Chaque tranche de 100 dégâts reçus charge ton ultime de 5 %.', '10 % par tranche.'], { req: ['bk_u_pret'] }),
+      G.uzone('bk', 'Terre rouge', ['bk_u_kill']),
+      G.ureset('bk', 'Renouveau', ['bk_u_inv']),
+      N('u', 2, 0, 'bk_u_jug', 'swords', 'Jugement : +4 coups', 'Le Jugement du bourreau enchaîne 4 coups de plus.', { req: ['bk_u_hurt'], sk: 'u_lames' }),
+      N('u', 2, 1, 'bk_u_cri', 'roar', 'Cri de guerre', 'Ton ultime étourdit tous les ennemis à 12 m pendant 1,5 s.', { req: ['bk_u_zone'] }),
+      N('u', 2, 2, 'bk_u_heal', 'heart', 'Festin', ['Ton ultime te soigne de 150 PV.', 'Il soigne 300 PV.'], { req: ['bk_u_reset'] }),
+      N('u', 3, 0, 'bk_u_post', 'flame', 'Après le carnage', ['Pendant 6 s après ton ultime, tes coups de hache sont critiques.', 'Pendant 10 s.'], { req: ['bk_u_jug'] }),
+      N('u', 3, 2, 'bk_u_parf', 'eye', 'Sixième sens', 'Chaque esquive parfaite charge ton ultime de 10 %.', { req: ['bk_u_heal', 'bk_u_cri'] }),
+      G.ucast('bk', 'Montée en puissance', ['bk_u_post', 'bk_u_parf']),
+      G.uecho('bk', 'Écho du bourreau', ['bk_u_cast']),
+      KEY('u', 5, 2, 'bk_k_titan', 'crown', 'Colère du titan', 'Pendant 8 s après ton ultime, chaque coup de hache fait trembler le sol autour de toi (3,5 m).', ['bk_u_cast']),
+    ],
   };
   // index et rangs max
   const IDX = {};
@@ -365,7 +413,7 @@
   const aimYaw = f => (f.action && f.action.face != null ? f.action.face : f.yaw);
   const fwdOf = f => { const y = aimYaw(f); return new V3(Math.sin(y), 0, Math.cos(y)); };
   const clampA = p => { const R = (BR.ArenaScene && BR.ArenaScene.R ? BR.ArenaScene.R : 40) - 1.5, r = Math.hypot(p.x, p.z); if (r > R) { p.x *= R / r; p.z *= R / r; } return p; };
-  const COL = { chevalier: 0x7ec8ff, mage: 0xc070ff, archer: 0x9aff7a };
+  const COL = { chevalier: 0x7ec8ff, mage: 0xc070ff, archer: 0x9aff7a, berserk: 0xff4a3a };
   const colOf = S => COL[(L0 && L0.cls) || 'chevalier'];
 
   // ---------- petits effets de jeu ----------
@@ -838,6 +886,54 @@
 
   /* ---------- branchement sur les évènements de combat ---------- */
   const mine = (S, f) => S && S.asc && f && S.me === f && Q.running;
+
+  // ===== BERSERK (cls-berserk.js : marque de duel = S.ascL.bMark) =====
+  const onMark = (S, t) => { const A = S.ascL; return !!(A && A.bMark && A.bMarkT > S.t && t && A.bMark === keyOf(t)); };
+  const axeFx = (S, t) => show(S, 'slash', [t.pos.x, (t.pos.y || 0) + 1, t.pos.z, Math.random() * 6.28, 2.2, 2.4, 0xff4a3a]);
+  EFX.bk_entaille = { hit(r, L, S, f, t, dmg, crit, o) { if (basicHit(o) && onMark(S, t) && count(L, 'bkent', 3)) { hitT(S, t, 40 * r, 'basic', { skill: 'tree', color: '#ff4a3a' }); axeFx(S, t); } } };
+  EFX.bk_rage = { hit(r, L, S, f, t, dmg, crit, o) { if (basicHit(o)) addEn(f, 2 * r); } };
+  EFX.bk_cuir = { hit(r, L, S, f, t, dmg, crit, o) { if (basicHit(o) && count(L, 'bkcuir', 8)) addShield(S, f, 50 * r, 200); } };
+  EFX.bk_lancer = { swing(r, L, S, f, st) { if (!fin(st)) return; const d = fwdOf(f), a0 = f.pos.clone().setY(1), a1 = a0.clone().addScaledVector(d, 12); hitL(S, a0, a1, 1.4, 90, 'basic', { kb: 3, color: '#ff4a3a' }); show(S, 'blade', [a0.x, a0.y, a0.z, d.x, d.z, 12, 0xff4a3a]); } };
+  EFX.bk_furie = { out(r, L, S, f, t, o) { if (basicHit(o) && (f.energy || 0) >= 99) o.crit = true; } };
+  EFX.bk_sang = { killMine(r, L, S, f, a, kind) { if (kind === 'basic') heal(S, f, 25 * r); } };
+  EFX.bk_traque = { dash(r, L, S, f) { L.bkDash = S.t + 2.5; }, out(r, L, S, f, t, o) { if (basicHit(o) && L.bkDash > S.t) { L.bkDash = 0; o.crit = true; o.launch = Math.max(o.launch || 0, 5); } } };
+  EFX.bk_hurle = { hit(r, L, S, f, t, dmg, crit, o) { if (basicHit(o) && count(L, 'bkhurle', r > 1 ? 8 : 12)) nova(S, f, 6, 80, 0xff4a3a, { stun: 0.8, kb: 4 }, 'basic'); } };
+  EFX.bk_tenace = { stats(r, st) { st.maxHp += 120 * r; } };
+  EFX.bk_grace = { hit(r, L, S, f, t, dmg, crit, o) { if (basicHit(o) && onMark(S, t) && count(L, 'bkgrace', 5)) { later(0.12, () => { if (!alive(S)) return; hitT(S, t, 160 * r, 'basic', { skill: 'tree', stun: 0.4, crit: true, color: '#ff4a3a' }); axeFx(S, t); T().shake(0.35); }); } } };
+  EFX.bk_chute = { land(r, L, S, f) { nova(S, f, 4, 140, 0xff4a3a, { kb: 5 }, 'basic'); } };
+  EFX.bk_rancune = { hurt(r, L, S, f, dmg) { L.bkHurt = (L.bkHurt || 0) + dmg; while (L.bkHurt >= 100) { L.bkHurt -= 100; addEn(f, 10 * r); addUlt(f, 4 * r); } } };
+  EFX.bk_jumelles = { swing(r, L, S, f, st) { if (!fin(st)) return; const e = nearE(S, f.pos, 3.5, 1)[0]; if (e) later(0.15, () => { if (!alive(S)) return; hitT(S, e, 100 * r, 'basic', { skill: 'tree', color: '#ff4a3a' }); axeFx(S, e); }); } };
+  EFX.bk_immortel = { stats(r, st) { st.maxHp *= 1 + 0.08 * r; } };
+  EFX.bk_k_tempete = { hit(r, L, S, f, t, dmg, crit, o) {
+    if (!basicHit(o) || !count(L, 'bktemp', 10)) return;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, d = new V3(Math.sin(a), 0, Math.cos(a)), a0 = f.pos.clone().setY(1), a1 = a0.clone().addScaledVector(d, 9); hitL(S, a0, a1, 1.2, 120, 'basic', { kb: 3, color: '#ff4a3a' }); show(S, 'blade', [a0.x, a0.y, a0.z, d.x, d.z, 9, 0xff4a3a]); }
+    T().banner('TEMPÊTE DE HACHES', '', 0.8, 'gold');
+  } };
+  EFX.bk_k_bain = { out(r, L, S, f, t, o) { if (basicHit(o) && f.hp < f.maxHp * 0.35) o.crit = true; }, hit(r, L, S, f, t, dmg, crit, o) { if (basicHit(o) && f.hp < f.maxHp * 0.35) heal(S, f, 15); } };
+  EFX.bk_p_rech = GEN.rech;
+  EFX.bk_p_rage = GEN.enCast(10, 20);
+  EFX.bk_p_bouc = GEN.shieldCast(60, 240);
+  EFX.bk_p_bg = {};        // lu par la variante Brise-Garde (cls-berserk.js)
+  EFX.bk_p_crit = GEN.critCast;
+  EFX.bk_p_dash = GEN.dashCast;
+  EFX.bk_p_kill = GEN.killCd;
+  EFX.bk_p_proie = {};     // lu par la marque de duel (cls-berserk.js)
+  EFX.bk_p_echo = GEN.echoFirst;
+  EFX.bk_p_combo = GEN.combo3((S, f) => { nova(S, f, 7, 150, 0xff4a3a, { stun: 1, kb: 6 }); T().banner('DÉCHAÎNEMENT', '', 0.8, 'gold'); });
+  EFX.bk_p_saigne = { cast(r, L, S, f, id, slot) { if (slot !== 'ult') heal(S, f, 30 * r); } };
+  EFX.bk_p_ener = { cast(r, L, S, f, id, slot) { if (slot === 'ult') return; later(0.05, () => { for (const k in f.cds) if (String(k) !== String(slot)) f.cds[k] = Math.max(0, f.cds[k] - 0.5 * r); }); } };
+  EFX.bk_k_double = GEN.double;
+  EFX.bk_k_ombre = GEN.summon4('clone');
+  EFX.bk_u_pret = GEN.upret; EFX.bk_u_kill = GEN.ukill; EFX.bk_u_inv = GEN.uinv; EFX.bk_u_reset = GEN.ureset; EFX.bk_u_zone = GEN.uzone; EFX.bk_u_heal = GEN.uheal;
+  EFX.bk_u_hurt = { hurt(r, L, S, f, dmg) { L.bkUH = (L.bkUH || 0) + dmg; while (L.bkUH >= 100) { L.bkUH -= 100; addUlt(f, 5 * r); } } };
+  EFX.bk_u_jug = {};       // lu par la variante Jugement du bourreau (cls-berserk.js)
+  EFX.bk_u_cri = GEN.ustun(0xff4a3a, { stun: 1.5 });
+  EFX.bk_u_post = Object.assign({ out(r, L, S, f, t, o) { if (basicHit(o) && L.postU > S.t) o.crit = true; } }, GEN.upost);
+  EFX.bk_u_parf = GEN.uparf(() => 10);
+  EFX.bk_u_cast = GEN.ucast;
+  EFX.bk_k_echo = GEN.uecho;
+  EFX.bk_k_titan = { cast(r, L, S, f, id, slot) { if (slot === 'ult') L.bkTitan = S.t + 8; }, swing(r, L, S, f, st) { if (L.bkTitan > S.t && !heavy(st)) nova(S, f, 3.5, 60, 0xff4a3a, { kb: 3 }, 'basic'); } };
+
   Q.on('stats', (st, M) => {
     if (!M || !M.cls || !M.tree) return;
     for (const id in M.tree) { const e = EFX[id], r = M.tree[id] | 0; if (e && e.stats && r > 0) e.stats(r, st); }

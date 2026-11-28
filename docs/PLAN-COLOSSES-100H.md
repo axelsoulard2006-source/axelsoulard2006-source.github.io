@@ -145,7 +145,9 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - [x] v1 jouable : **`js/arena/cls-berserk.js`** — haches jumelles (`AR.WEAPONS.axes`, modèle char_barbarian), +8 % PV, +10 % vitesse ; Rage (énergie qui remonte en frappant/encaissant, régén passive ×0,55) ; marque de duel (+35 % sur la cible marquée, -20 % sur les autres, anneau rouge) ; cinématiques **Brise-Garde** (variante de `ombre`) et **Jugement du bourreau** (variante de `u_lames`) avec caméra en orbite (`ctx.cine` ajouté dans engine.js). Testé en course sans erreur.
 - [x] Verrou : `Q.classLock(cls)` → battre la Citadelle (`st.mapmax >= 2`). Onglet « Verrouillé » chez le Maître d'armes, classe masquée dans le choix en course. À remplacer par « 1er Sceau » quand la campagne existera.
 - [x] Maître d'armes : classes dynamiques, estrade + bannière (haches croisées) + animation pour le Berserk (estrade de secours en [-4.4, 1.0], à côté du brasero : à repositionner si besoin).
-- [ ] Autres pouvoirs propres au Berserk (charge du taureau, hache boomerang, escalade des colosses) ; jauge affichée « Rage » au lieu d'« Énergie » ; arbre de talents du Berserk (`Q.TREES.berserk` absent → onglet arbre vide) ; habillage visuel des autres pouvoirs (noms seulement pour 5 d'entre eux).
+- [x] Arbre de talents du Berserk : `Q.TREES.berserk` (44 nœuds, 75 points) + effets `EFX.bk_*` dans asc-tree.js (entailles sur la proie, hache volante, furie à rage pleine, hurlement, coup de grâce, tempête de haches, bain de sang…). Nœuds lus par cls-berserk.js : `bk_p_bg`, `bk_u_jug`, `bk_p_proie`. Testé en course (coups, esquives, stats).
+- [x] Jauge d'énergie rouge (« rage ») pour le Berserk (engine.js, HUD).
+- [ ] Autres pouvoirs propres au Berserk (charge du taureau, hache boomerang, escalade des colosses) ; habillage visuel des autres pouvoirs (noms seulement pour 5 d'entre eux).
 **Étape 3 — Campagne des Sceaux (§3.1)** : Seigneurs, lieutenants, Colosse Originel, dialogues PNJ
 **Étape 4 — Mutant (§3.3)** : mutations par ADN, transformations Ultra
 **Étape 5 — Domaine perso + village saisonnier (§3.4)**

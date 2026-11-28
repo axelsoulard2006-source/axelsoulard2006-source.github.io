@@ -11,6 +11,7 @@
   const V3 = THREE.Vector3, H = SK._H, CLS = 'berserk', COL = '#ff4a3a';
   const rnd = (a, b) => a + Math.random() * (b - a);
   const ground = p => new V3(p.x, 0.05, p.z);
+  const TR = (f, id) => (Q.treeRank ? Q.treeRank(f, id) : 0);   // rang d'un nœud de l'arbre (asc-tree.js)
 
   /* ---------------- l'arme : haches jumelles (coups lourds et étroits = mono-cible) ---------------- */
   AR.WEAPONS.axes = {
@@ -64,7 +65,7 @@
     if (!isB(S, f) || !t) return 1;
     const L = S.ascL || {};
     if (!L.bMark || L.bMarkT < S.t) return 1;
-    return L.bMark === keyOf(t) ? 1.35 : 0.8;
+    return L.bMark === keyOf(t) ? 1.35 + 0.1 * TR(f, 'bk_p_proie') : 0.8;
   });
   // anneau rouge sous la proie marquée
   Q.on('tick', (S, dt) => {
@@ -80,7 +81,7 @@
   // Brise-Garde
   Q.variant(CLS, 'ombre', ctx => {
     const { f, fx } = ctx, t = ctx.lockTarget(); if (!t) return;
-    const lv5 = ctx.lv >= 5, nHits = ctx.lv >= 3 ? 8 : 6;
+    const lv5 = ctx.lv >= 5, nHits = (ctx.lv >= 3 ? 8 : 6) + 2 * TR(f, 'bk_p_bg');
     f.inv = Math.max(f.inv || 0, 1.6); ctx.slowmo(1.2);
     cine(ctx, t.pos, { dur: 1.5, r: 4.2, h: 1.6, spin: 1.6 });
     const away = f.pos.clone().sub(t.pos).setY(0).normalize(), dst = t.pos.clone().addScaledVector(away, -((t.r || 1) + 1.1)); dst.y = 0;
@@ -105,7 +106,7 @@
   // Jugement du bourreau (ultime)
   Q.variant(CLS, 'u_lames', ctx => {
     const { f, fx } = ctx, t = ctx.lockTarget(); if (!t) return;
-    const n = ctx.lv >= 3 ? 16 : 12, dur = 0.2 + n * 0.17 + 0.6;
+    const n = (ctx.lv >= 3 ? 16 : 12) + (TR(f, 'bk_u_jug') ? 4 : 0), dur = 0.2 + n * 0.17 + 0.6;
     f.inv = Math.max(f.inv || 0, dur + 0.3); ctx.timeStop(dur); ctx.sfx('ult', { g: 0.8, rate: 0.7 });
     cine(ctx, t.pos, { dur, r: 5.2, h: 2.2, spin: 3.4 });
     fx.flash(f.center(), { color: COL, r: 3, life: 0.4, intensity: 8 });

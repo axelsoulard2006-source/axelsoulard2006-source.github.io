@@ -1483,6 +1483,7 @@
     H.hpt.textContent = Math.ceil(m.hp) + ' / ' + m.maxHp + (m.shield > 0 ? '  (+' + Math.round(m.shield) + ')' : '');
     H.hp.parentNode.classList.toggle('low', hk < 0.3);
     H.en.style.width = m.energy + '%';
+    { const rage = !!(BR.Asc && BR.Asc.classOf && BR.Asc.classOf(m) === 'berserk'); if (H.en._rage !== rage) { H.en._rage = rage; H.en.style.background = rage ? 'linear-gradient(90deg, #a01010, #ff4a3a)' : ''; } }   // jauge de RAGE du Berserk
     H.dash.forEach((d, i) => d.classList.toggle('on', i < m.dashN));
     S.kit.s.forEach((id, i) => {
       const el = H.sk[i]; if (!el || !id) return;
