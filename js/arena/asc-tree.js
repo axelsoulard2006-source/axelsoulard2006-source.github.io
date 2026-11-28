@@ -15,7 +15,7 @@
   const V3 = THREE.Vector3;
   const T = () => BR.Arena.ascTools();
   const keyOf = t => BR.Arena.groupKey(t);
-  const CLS = ['chevalier', 'mage', 'archer'];
+  const CLS = Object.keys(Q.CLASSES);   // toutes les classes déclarées dans asc-classes.js
 
   /* =====================================================================
      1. NIVEAU DE CLASSE
@@ -263,7 +263,7 @@
   };
   // index et rangs max
   const IDX = {};
-  for (const cls of CLS) { IDX[cls] = {}; for (const n of Q.TREES[cls]) { n.max = n.key ? 1 : n.d.length; IDX[cls][n.id] = n; } }
+  for (const cls of CLS) { IDX[cls] = {}; for (const n of (Q.TREES[cls] || [])) { n.max = n.key ? 1 : n.d.length; IDX[cls][n.id] = n; } }
   Q.treeNode = (cls, id) => (IDX[cls] && IDX[cls][id]) || null;
   Q.TREE_BRANCHES = { w: 'Arme', p: 'Pouvoirs', u: 'Ultime' };
 
@@ -1211,7 +1211,7 @@
     }
 
     /* --- nœuds : gemmes instanciées (normales / clés), anneaux des nœuds clés --- */
-    const capN = Math.max(...CLS.map(c => Q.TREES[c].filter(n => !n.key).length)), capK = Math.max(...CLS.map(c => Q.TREES[c].filter(n => n.key).length));
+    const capN = Math.max(...CLS.map(c => (Q.TREES[c] || []).filter(n => !n.key).length)), capK = Math.max(...CLS.map(c => (Q.TREES[c] || []).filter(n => n.key).length));
     const mkGems = (geo, cap) => {
       geo.setAttribute('aEm', new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage));
       const m = new THREE.InstancedMesh(geo, OM(patchEm(new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 0.3, metalness: 0.12 }), noGrowU)), cap);

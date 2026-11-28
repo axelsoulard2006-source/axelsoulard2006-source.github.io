@@ -542,3 +542,27 @@ body[data-screen=asc] #ui::before { display: none; }
 .asc-maps .am-diff span { margin-left: 8px; font-size: 11px; opacity: 0.7; }
 .asc-maps .am-st { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; opacity: 0.9; }
 .asc-maps .am-go { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 22px; }
+
+/* ===== rareté ULTRA (pouvoirs vendus par le Marchand d'Arcanes) : doré irisé animé ===== */
+@keyframes ultraglow { 0%, 100% { box-shadow: 0 0 10px #fff27a, 0 0 22px rgba(255, 120, 220, 0.55); } 50% { box-shadow: 0 0 16px #7af0ff, 0 0 30px rgba(255, 242, 122, 0.7); } }
+.bc.r-ultra, .ae-b.r-ultra, .cx-b.r-ultra, .at-b span.r-ultra { border-color: #fff27a; animation: ultraglow 2s ease-in-out infinite; }
+.axc.r-ultra { animation: ultraglow 2s ease-in-out infinite; }
+
+/* ===== Marchand d'Arcanes (asc-shop.js) ===== */
+.asc-shop .shp-pitch { max-width: 1100px; margin: 14px auto 6px; color: #cfc8e8; line-height: 1.5; }
+.shp-sec { max-width: 1100px; margin: 18px auto 0; }
+.shp-sec h3 { font-family: var(--title); letter-spacing: 0.06em; margin: 0 0 10px; font-size: 20px; }
+.shp-sec h3 small { font-family: inherit; font-size: 13px; color: #9a92b8; letter-spacing: 0; margin-left: 8px; }
+.shp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.shp-c { display: grid; grid-template-columns: 46px 1fr; gap: 6px 12px; padding: 12px 14px; border-radius: 14px; background: rgba(20, 17, 30, 0.82); border: 1px solid var(--rc); }
+.shp-c.own { opacity: 0.55; }
+.shp-i { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.06); }
+.shp-t b { display: block; font-size: 16px; }
+.shp-t small { color: var(--rc); font-size: 12px; } .shp-t small em { color: #8dffa0; font-style: normal; }
+.shp-t p { margin: 6px 0 0; font-size: 13px; color: #bdb6d6; line-height: 1.4; }
+.shp-b { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; }
+.shp-b .btn { display: inline-flex; align-items: center; gap: 6px; } .shp-b s { opacity: 0.6; font-size: 12px; }
+.shp-own, .shp-lock { font-size: 13px; color: #9a92b8; display: inline-flex; align-items: center; gap: 6px; }
+.shp-c.r-ultra { animation: ultraglow 2s ease-in-out infinite; background: linear-gradient(135deg, rgba(60, 50, 10, 0.85), rgba(40, 20, 50, 0.85)); }
+.shp-c.r-legendaire { box-shadow: 0 0 12px rgba(255, 181, 46, 0.35); }
+@media (max-width: 640px) { .shp-grid { grid-template-columns: 1fr; } }

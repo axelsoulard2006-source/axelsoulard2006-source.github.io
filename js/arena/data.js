@@ -60,7 +60,7 @@
   for (const W of Object.values(AR.WEAPONS)) for (const st of W.combo.concat([W.heavy])) { st.sp *= TEMPO; st.hit /= TEMPO; st.dur /= TEMPO; if (st.lunge) st.lunge *= 1.35; }
 
   /* ---------------- compétences ----------------
-     rarity : commun | rare | epique | legendaire ; type : skill | ult
+     rarity : commun | rare | epique | legendaire | ultra ; type : skill | ult
      cd (s), cost (énergie), base : dégâts niveau 1 ; aw : éveils débloqués aux niveaux 3 et 5 */
   AR.SKILLS = [
     // ----- communes -----
@@ -102,6 +102,26 @@
       desc: 'Posture de 1,2 s : si tu es frappé, le temps ralentit et tu ripostes avec 8 coups éclairs.', aw: ['12 coups.', 'La riposte remplit 25 % de ton ultime.'] },
     { id: 'tempete', name: 'Tempête de Foudre', rarity: 'epique', type: 'skill', icon: 'storm', color: '#9ad8ff', cd: 18, cost: 40, base: 120,
       desc: '12 éclairs s\'abattent autour de la zone visée pendant 3 s.', aw: ['20 éclairs.', 'Le dernier éclair est géant (×5).'] },
+    // ----- légendaires -----
+    { id: 'l_cyclone', name: 'Œil du Cyclone', rarity: 'legendaire', type: 'skill', icon: 'tornado', color: '#8affd8', cd: 16, cost: 38, base: 55,
+      desc: 'Un cyclone géant tourne autour de toi 4 s et broie tout ce qui s\'approche, puis explose en projetant les ennemis.', aw: ['Dure 5 s.', 'Explosion finale ×1,5.'] },
+    { id: 'l_retour', name: 'Retour Temporel', rarity: 'legendaire', type: 'skill', icon: 'clock', color: '#8fb0ff', cd: 18, cost: 30, base: 520,
+      desc: 'Marque l\'instant présent. 3 s plus tard, tu reviens à cet endroit, récupères 70 % des PV perdus entre-temps et libères une onde qui étourdit.', aw: ['Délai 3,5 s.', 'Récupère 100 % des PV perdus.'] },
+    { id: 'l_javelots', name: 'Javelots Solaires', rarity: 'legendaire', type: 'skill', icon: 'sky', color: '#ffd84a', cd: 14, cost: 34, base: 260,
+      desc: '5 javelots d\'or s\'abattent sur ta cible ; le dernier déclenche un pilier de lumière.', aw: ['7 javelots.', 'Le pilier final fait plus de dégâts de posture.'] },
+    { id: 'l_chaines', name: 'Chaînes du Jugement', rarity: 'legendaire', type: 'skill', icon: 'lightning', color: '#ffb84a', cd: 15, cost: 32, base: 200,
+      desc: 'Des chaînes de lumière lient la cible (étourdie 1,6 s) et la broient, puis se brisent dans un dernier choc.', aw: ['Liée 2,2 s.', 'Enchaîne jusqu\'à 3 cibles.'] },
+    { id: 'l_eclipse', name: 'Éclipse', rarity: 'legendaire', type: 'skill', icon: 'hole', color: '#c070ff', cd: 17, cost: 36, base: 110,
+      desc: 'Un soleil noir apparaît au-dessus de la zone : 6 pulsations qui te soignent à chaque ennemi touché, puis il s\'effondre.', aw: ['8 pulsations.', 'Effondrement final ×1,6.'] },
+    { id: 'l_cometes', name: 'Pluie de Comètes', rarity: 'legendaire', type: 'skill', icon: 'meteor', color: '#7ad8ff', cd: 13, cost: 34, base: 300,
+      desc: '8 comètes tombent sur les ennemis autour de toi, chacune vise une cible différente.', aw: ['12 comètes.', 'Les comètes gèlent brièvement.'] },
+    { id: 'l_jugement', name: 'Jugement de Foudre', rarity: 'legendaire', type: 'skill', icon: 'storm', color: '#9ad8ff', cd: 16, cost: 38, base: 560,
+      desc: 'Marque tous les ennemis à 14 m ; une seconde plus tard, un éclair géant frappe chacun d\'eux.', aw: ['Portée 18 m.', 'Éclairs ×1,4.'] },
+    { id: 'l_vide', name: 'Lame du Vide', rarity: 'legendaire', type: 'skill', icon: 'swords', color: '#a070ff', cd: 14, cost: 34, base: 650,
+      desc: 'Une entaille géante fend l\'arène sur 26 m (impossible à parer) et laisse une faille qui ronge tout ce qui la traverse.', aw: ['La faille dure 4 s.', 'Entaille ×1,4.'] },
+    // ----- ultra : un seul équipable, vendus par le Marchand d\'Arcanes -----
+    { id: 'x_supernova', name: 'Supernova', rarity: 'ultra', type: 'skill', icon: 'domain', color: '#ffe36b', cd: 32, cost: 60, base: 1600,
+      desc: 'Tu concentres l\'énergie 1 s, puis tout explose autour de toi sur 16 m, suivi de 3 répliques. Impossible à parer.', aw: ['Répliques plus fortes.', 'Explosion ×1,4.'] },
     // ----- ultimes -----
     { id: 'u_lame', name: 'Lame Céleste', rarity: 'commun', type: 'ult', icon: 'sky', color: '#ffe9a8', base: 1800,
       desc: 'Une épée géante tombe du ciel sur la zone visée. Énorme explosion.', aw: ['Onde de choc qui étourdit.', 'Trois épées géantes.'] },
@@ -117,11 +137,14 @@
       desc: 'Un météore géant s\'écrase sur la zone après 1,4 s. Laisse un cratère brûlant.', aw: ['Cratère plus grand, brûle plus fort.', 'Pluie de 6 petits météores en plus.'] },
     { id: 'u_legion', name: 'Légion d\'Os', rarity: 'epique', type: 'ult', icon: 'skull', color: '#7dffb0', base: 70,
       desc: 'Fait surgir 5 guerriers squelettes à flammes vertes qui combattent pour toi 12 s.', aw: ['8 guerriers.', 'Les guerriers explosent en mourant.'] },
+    { id: 'ux_findestemps', name: 'Fin des Temps', rarity: 'ultra', type: 'ult', icon: 'clock', color: '#ffe36b', base: 2400,
+      desc: 'Le temps se fige : 12 météores s\'abattent sur la zone, puis un pilier de lumière anéantit tout. Ultime ULTRA.', aw: ['16 météores.', 'Pilier final ×1,3.'] },
   ];
   AR.skill = id => AR.SKILLS.find(s => s.id === id) || null;
   AR.STARTER = { owned: { fente: { lv: 1, xp: 0 }, onde: { lv: 1, xp: 0 }, u_lame: { lv: 1, xp: 0 } }, equip: ['fente', 'onde', null, null], ult: 'u_lame', weapon: 'blade' };
   AR.MAXLV = 5;
-  AR.RMULT = { commun: 1, rare: 1.6, epique: 2.4, legendaire: 3.5 };
+  AR.RMULT = { commun: 1, rare: 1.6, epique: 2.4, legendaire: 3.5, ultra: 5 };
+  AR.isUltra = id => { const s = AR.skill(id); return !!s && s.rarity === 'ultra'; };
   AR.xpNeed = lv => [0, 100, 220, 380, 600][lv] || 999999;          // XP pour passer au niveau suivant
   AR.upCost = (s, lv) => Math.round([0, 200, 450, 900, 1600][lv] * AR.RMULT[s.rarity]);   // prix en points du niveau suivant
   AR.dmgMult = lv => 1 + 0.15 * (lv - 1);
@@ -134,7 +157,7 @@
     { id: 'epique', name: 'Roulette Épique', price: 2000, color: '#b66bff', odds: { commun: 0, rare: 0, epique: 72, legendaire: 28 } },
   ];
   // XP gagnée quand on tire une compétence déjà possédée
-  AR.DUPE_XP = { commun: 120, rare: 160, epique: 220, legendaire: 320 };
+  AR.DUPE_XP = { commun: 120, rare: 160, epique: 220, legendaire: 320, ultra: 500 };
   AR.roll = function (rid, rng) {
     rng = rng || Math.random;
     const R = AR.ROULETTES.find(r => r.id === rid); let x = rng() * 100, rar = 'commun';
@@ -229,7 +252,7 @@
   function tint(mask, fill) { const c = cv(mask.width), g = c.getContext('2d'); g.drawImage(mask, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = fill; g.fillRect(0, 0, c.width, c.height); return c; }
   function star(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
   // la rareté se voit au premier coup d'œil : commun sobre (pierre), rare (halo bleu), épique (rayons, rune, gemme), légendaire (or, flammes, éclats)
-  const TIER = { commun: 0, rare: 1, epique: 2, legendaire: 3 };
+  const TIER = { commun: 0, rare: 1, epique: 2, legendaire: 3, ultra: 4 };
   AR.icon = function (id, size, locked) {
     const key = id + (locked ? 'L' : '');
     if (iconCache[key]) return iconCache[key];

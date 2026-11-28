@@ -27,15 +27,16 @@
     if (d.u && typeof d.u === 'object') for (const U of Q.UNLOCKS) if (d.u[U.id]) o.u[U.id] = n(d.u[U.id], 0, U.cost.length);
     if (d.best && typeof d.best === 'object') for (let p = 0; p <= 10; p++) if (d.best[p]) o.best[p] = n(d.best[p], 0, Q.FLOORS);
     o.cls = {}; const C = d.cls && typeof d.cls === 'object' ? d.cls : {};
-    for (const k of ['chevalier', 'mage', 'archer']) { const c = C[k] && typeof C[k] === 'object' ? C[k] : {}, nodes = {}; if (c.nodes && typeof c.nodes === 'object') for (const id of Object.keys(c.nodes).slice(0, 120)) if (/^[a-z0-9_]{2,24}$/.test(id)) nodes[id] = n(c.nodes[id], 0, 5); const pw = Array.isArray(c.pw) ? c.pw.filter(id => typeof id === 'string' && /^[a-z_0-9]{2,24}$/.test(id)).slice(0, 40) : []; o.cls[k] = { xp: n(c.xp, 0, 1e9), nodes, pw: Array.from(new Set(pw)) }; }
+    for (const k of Object.keys(Q.CLASSES)) { const c = C[k] && typeof C[k] === 'object' ? C[k] : {}, nodes = {}; if (c.nodes && typeof c.nodes === 'object') for (const id of Object.keys(c.nodes).slice(0, 200)) if (/^[a-z0-9_]{2,24}$/.test(id)) nodes[id] = n(c.nodes[id], 0, 5); const pw = Array.isArray(c.pw) ? c.pw.filter(id => typeof id === 'string' && /^[a-z_0-9]{2,24}$/.test(id)).slice(0, 80) : []; o.cls[k] = { xp: n(c.xp, 0, 1e9), nodes, pw: Array.from(new Set(pw)) }; }
     const sel = d.sel && typeof d.sel === 'object' ? d.sel : {}, sid = v => typeof v === 'string' && /^[a-z_0-9]{2,24}$/.test(v) ? v : null;
     const qs = d.q && typeof d.q === 'object' ? d.q : {}, qn = L => Array.isArray(L) ? L.slice(0, 6).filter(x => x && typeof x.id === 'string' && /^[a-z_0-9]{2,24}$/.test(x.id)).map(x => ({ id: x.id, p: n(x.p, 0, 1e6), c: x.c ? 1 : 0 })) : [];
     o.q = { day: typeof qs.day === 'string' ? qs.day.slice(0, 10) : '', week: typeof qs.week === 'string' ? qs.week.slice(0, 10) : '', d: qn(qs.d), w: qn(qs.w) };
     const nmap = (x, max, lim) => { const out = {}; if (x && typeof x === 'object') for (const k of Object.keys(x).slice(0, lim)) if (/^[a-z_0-9]{2,24}$/.test(k)) out[k] = n(x[k], 0, max); return out; };
-    o.inf = n(d.inf, 0, 9999); o.st = nmap(d.st, 1e9, 80); o.bes = nmap(d.bes, 1e9, 40); o.ach = nmap(d.ach, 1, 120);
+    o.inf = n(d.inf, 0, 9999); o.st = nmap(d.st, 1e9, 200); o.bes = nmap(d.bes, 1e9, 80); o.ach = nmap(d.ach, 1, 400);
+    o.vu = Array.isArray(d.vu) ? Array.from(new Set(d.vu.filter(id => typeof id === 'string' && /^[a-z_0-9]{2,24}$/.test(id)))).slice(0, 120) : [];   // pouvoirs essayés en course
     o.title = typeof d.title === 'string' && /^[a-z_0-9]{2,24}$/.test(d.title) ? d.title : '';
     const wk = d.wk && typeof d.wk === 'object' ? d.wk : {}; o.wk = { key: typeof wk.key === 'string' ? wk.key.slice(0, 10) : '', fl: n(wk.fl, 0, 9999), t: n(wk.t, 0, 1e7) };
-    o.sel = { cls: ['chevalier', 'mage', 'archer'].includes(sel.cls) ? sel.cls : null, kit: [0, 1, 2, 3].map(i => Array.isArray(sel.kit) ? sid(sel.kit[i]) : null), ult: sid(sel.ult) };
+    o.sel = { cls: typeof sel.cls === 'string' && Object.prototype.hasOwnProperty.call(Q.CLASSES, sel.cls) ? sel.cls : null, kit: [0, 1, 2, 3].map(i => Array.isArray(sel.kit) ? sid(sel.kit[i]) : null), ult: sid(sel.ult) };
     return o;
   }
   Q.data = function () {
@@ -48,6 +49,7 @@
     if (!d.sel.cls && bk.sel.cls) d.sel = bk.sel;
     if (bk.q && bk.q.day > d.q.day) d.q = bk.q;
     d.inf = Math.max(d.inf, bk.inf); for (const k in bk.st) d.st[k] = Math.max(d.st[k] || 0, bk.st[k]); for (const k in bk.bes) d.bes[k] = Math.max(d.bes[k] || 0, bk.bes[k]); for (const k in bk.ach) d.ach[k] = 1;
+    d.vu = Array.from(new Set(d.vu.concat(bk.vu))).slice(0, 120);
     if (!d.title && bk.title) d.title = bk.title; if (bk.wk.key > d.wk.key || (bk.wk.key === d.wk.key && bk.wk.fl > d.wk.fl)) d.wk = bk.wk;
     p.asc = d; return d;
   };
@@ -125,7 +127,7 @@
   }
   function drawPowers(n, ultOnly, tier) {
     const out = [], owned = M.skills.filter(Boolean).concat(M.ult ? [M.ult] : []);
-    const fresh = AR.SKILLS.filter(s => (ultOnly ? s.type === 'ult' : s.type === 'skill') && !owned.includes(s.id) && !(s.id === 'u_temps' && R.roster.length > 1 && false));
+    const fresh = AR.SKILLS.filter(s => (ultOnly ? s.type === 'ult' : s.type === 'skill') && s.rarity !== 'ultra' && !owned.includes(s.id) && !(s.id === 'u_temps' && R.roster.length > 1 && false));
     const ups = owned.filter(id => (M.lv[id] || 1) < AR.MAXLV && (!ultOnly || AR.skill(id).type === 'ult'));
     const W = { commun: 62, rare: 27, epique: 9, legendaire: 2 };
     for (let k = 0; k < n; k++) {
@@ -159,7 +161,8 @@
       if (d.type === 'ult') M.ult = it.id;
       else { const free = M.skills.indexOf(null); const k = slot != null ? slot : free >= 0 ? free : 0; M.skills[k] = it.id; }
       M.lv[it.id] = 1;
-      if (Q.unlockPower(M.cls, it.id)) setTimeout(() => BR.Arena.banner('NOUVEAU POUVOIR DÉBLOQUÉ', Q.skillName(it.id, M.cls) + ' — disponible chez le Maître d\'armes', 2.6, 'gold'), 1900);
+      // trouvé en course = « à l'essai » pour la course ; on l'achète ensuite moins cher chez le Marchand d'Arcanes (asc-shop.js)
+      if (M.cls && !Q.isUnlocked(M.cls, it.id) && Q.markTried(it.id)) setTimeout(() => BR.Arena.banner('POUVOIR À L\'ESSAI', Q.skillName(it.id, M.cls) + ' — achète-le moins cher chez le Marchand d\'Arcanes', 2.6, 'gold'), 1900);
     }
     else if (it.t === 'up') M.lv[it.id] = Math.min(AR.MAXLV, (M.lv[it.id] || 1) + 1);
     else if (it.t === 'gold') addGold(it.v);

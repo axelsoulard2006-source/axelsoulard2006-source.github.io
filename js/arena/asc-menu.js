@@ -150,7 +150,7 @@
   const ARM_LOOK = { chevalier: 'survivor', mage: 'mage', archer: 'rogue' };          // héros « de vitrine » des classes
   const ARM_SPOT = { chevalier: [-3.4, -3.0], mage: [0, -3.9], archer: [3.4, -3.0] };   // estrades (secours si la salle Blender manque)
   const ARM_TOP = 0.42, CARD_D = 1.2, CARD_AR = 256 / 360;
-  const RAR_T = { commun: 0, rare: 1, epique: 2, legendaire: 3 };
+  const RAR_T = { commun: 0, rare: 1, epique: 2, legendaire: 3, ultra: 4 };
   const KEYS = () => AR.KEYS.skills.map(k => AR.key(k)).concat([AR.key(AR.KEYS.ult)]);
 
   /* ---------- petits outils de dessin (cartes, emplacements, bannières) ---------- */
@@ -750,6 +750,11 @@
     function equip(cd) {
       const b = st.builds[st.cls]; if (!b) return;
       if (cd.locked) { cd.shake = 1; Au.ui('error'); return; }
+      // un seul pouvoir ULTRA équipé à la fois (compétence ou ultime)
+      if (cd.s.rarity === 'ultra') {
+        const keep = cd.s.type === 'ult' ? b.kit : b.kit.filter((id, k) => k !== (st.slot < 4 ? st.slot : 0)).concat([b.ult]);
+        if (keep.some(id => id && id !== cd.id && AR.isUltra(id))) { cd.shake = 1; Au.ui('error'); UI.toast && UI.toast('Un seul pouvoir ULTRA peut être équipé à la fois.'); return; }
+      }
       let to;
       if (cd.s.type === 'ult') { if (b.ult === cd.id) { selectSlot(4); return; } b.ult = cd.id; to = 4; }
       else {

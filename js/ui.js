@@ -67,7 +67,7 @@
     const brand = BR.$('#topbar .tb-brand'); if (brand) brand.textContent = brandName(); document.body.classList.toggle('arenamenu', BR.curGame === 'arena' && id !== 'hub');
     document.body.classList.toggle('doorsmenu', BR.curGame === 'portes' && id !== 'hub' && id !== 'boot' && id !== 'games');
     if (def.ownBg && def.ownBg()) { if (BR.ArenaUI) BR.ArenaUI.bg(false); BR.MenuBG.stop(); }   // l'écran dessine son propre décor 3D
-    else if (BR.ArenaUI && !(id === 'asc' || ['asc-armory', 'asc-tree', 'asc-altar', 'asc-quests', 'asc-chal', 'asc-ach'].includes(id))) { const ar = BR.curGame === 'arena' && id !== 'hub' && id !== 'boot'; BR.ArenaUI.bg(ar); if (!ar && !BR.MenuBG.running && !inGame()) BR.MenuBG.start(); }
+    else if (BR.ArenaUI && !(id === 'asc' || ['asc-armory', 'asc-tree', 'asc-altar', 'asc-quests', 'asc-chal', 'asc-ach', 'asc-arcanes'].includes(id))) { const ar = BR.curGame === 'arena' && id !== 'hub' && id !== 'boot'; BR.ArenaUI.bg(ar); if (!ar && !BR.MenuBG.running && !inGame()) BR.MenuBG.start(); }
     document.body.dataset.screen = id;
   };
   UI.current = () => curId;

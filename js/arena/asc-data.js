@@ -42,6 +42,8 @@
   /* collection : chaque classe commence avec son kit de base (4 pouvoirs + ultime) ; les autres se trouvent en course (coffres) */
   Q.isUnlocked = (cls, id) => { const C = Q.CLASSES && Q.CLASSES[cls]; if (!C) return false; if (C.kit.includes(id) || C.ult === id) return true; const D = Q.data(); return !!(D.cls[cls] && D.cls[cls].pw.includes(id)); };
   Q.unlockPower = (cls, id) => { if (!cls || Q.isUnlocked(cls, id)) return false; const D = Q.data(); D.cls[cls].pw.push(id); Q.saveData(); return true; };
+  // pouvoir essayé en course : mémorisé pour la réduction du Marchand d'Arcanes (renvoie true pour afficher la bannière)
+  Q.markTried = id => { const D = Q.data(); if (!D.vu.includes(id)) { D.vu.push(id); Q.saveData(); } return true; };
   Q.unlockedList = cls => (BR.ARENA.SKILLS || []).filter(s => Q.isUnlocked(cls, s.id)).map(s => s.id);
   Q.SLOTS = {
     atk: { n: 'Attaque', ico: 'sword', d: 'Tes coups de base' },

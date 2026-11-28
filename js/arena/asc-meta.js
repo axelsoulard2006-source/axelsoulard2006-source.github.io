@@ -76,8 +76,8 @@
      SUCCÈS (récompense en éclats, et un titre pour certains)
      ===================================================================== */
   const lvOf = (D, c) => Q.clsLevel ? Q.clsLevel((D.cls[c] || {}).xp || 0).lv : 1;
-  const pwCount = D => ['chevalier', 'mage', 'archer'].reduce((s, c) => s + (Q.unlockedList ? Q.unlockedList(c).length : 0), 0);
-  const nodesCount = D => ['chevalier', 'mage', 'archer'].reduce((s, c) => s + Object.values((D.cls[c] || {}).nodes || {}).reduce((a, b) => a + b, 0), 0);
+  const pwCount = D => Object.keys(Q.CLASSES).reduce((s, c) => s + (Q.unlockedList ? Q.unlockedList(c).length : 0), 0);
+  const nodesCount = D => Object.keys(Q.CLASSES).reduce((s, c) => s + Object.values((D.cls[c] || {}).nodes || {}).reduce((a, b) => a + b, 0), 0);
   const ACH = [
     { id: 'a_run', n: 'Premier pas', d: 'Termine ta première course.', rw: 10, ok: D => (D.st.runs || 0) >= 1 },
     { id: 'a_guard', n: 'Tueur de gardiens', d: 'Terrasse un gardien.', rw: 20, title: 'Tueur de gardiens', ok: D => (D.st.guards || 0) >= 1 },

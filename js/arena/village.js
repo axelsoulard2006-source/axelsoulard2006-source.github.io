@@ -712,6 +712,14 @@
       S.add(lb);
       V.spots.push(Object.assign({ id, p: s.p, r: s.r, h: s.h, mp: [s.m[1], s.m[2]], lp, label: lb }, me));
     });
+    // Marchand d'Arcanes : le marchand en robe de mage du marché vend des pouvoirs (asc-shop.js)
+    const arc = (D.npcs || []).find(nd => nd.do === 'shop' && nd.skin === 'mage');
+    if (arc) {
+      const me = { n: 'Marchand d\'Arcanes', s: 'Pouvoirs', col: '#d9a6ff' }, lp = [arc.p[0], arc.p[1]], lk = arc.look || lp;
+      const p = [arc.p[0] + (lk[0] - arc.p[0]) * 0.4, arc.p[1] + (lk[1] - arc.p[1]) * 0.4];
+      const lb = label([{ t: me.n, c: me.col }, { t: me.s, c: '#ffffff' }], 4.4); lb.position.set(lp[0], 3.7, lp[1]); S.add(lb);
+      V.spots.push(Object.assign({ id: 'arcanes', p, r: 2.6, h: 3.7, mp: lp, lp, label: lb }, me));
+    }
     paintObelisk();
     // collisions : bâtiments, objets, habitants immobiles
     V.cols = D.cols.slice();
@@ -1305,6 +1313,7 @@
     if (sp.id === 'bell') { ringBell(); V.fx.burst(new V3(sp.p[0], V.pos.y + 3, sp.p[1]), { n: 24, color: 0xffd76a, speed: 4, life: 0.9, size: 0.2, grav: 2 }); return; }
     if (sp.id === 'chest') { V.fx.burst(new V3(sp.p[0], V.pos.y + 1.2, sp.p[1]), { n: 40, color: 0xffc83a, speed: 6, life: 1.2, size: 0.22, grav: 8, up: 3 }); Au.fx('reveal', { g: 0.8 }); UI.toast && UI.toast('Le coffre de la cime brille pour ceux qui grimpent jusqu\'ici !'); return; }
     if (sp.id === 'armory') { UI.show('asc-armory'); return; }
+    if (sp.id === 'arcanes') { UI.show('asc-arcanes'); return; }
     if (sp.id === 'tree') { UI.show('asc-tree'); }
   }
   VG.act = id => { if (V) act(id); };

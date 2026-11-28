@@ -626,3 +626,7 @@ body.arenamenu #bg { display: none; } body.inarena #bg2 { display: none !importa
 .ar-w > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ar-w .wst { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--t3); } .ar-w .wst em { font-style: normal; width: 58px; }
 .ar-w .wst i { display: flex; gap: 2px; } .ar-w .wst u { width: 12px; height: 5px; border-radius: 2px; background: rgba(255,255,255,0.1); text-decoration: none; } .ar-w .wst u.on { background: var(--wc); box-shadow: 0 0 5px var(--wc); }
+
+/* rareté ULTRA (Colosses) */
+.ar-reveal .rv.r-ultra { background: radial-gradient(circle at 20% 50%, rgba(255,242,122,0.3), rgba(122,240,255,0.15) 40%, rgba(0,0,0,0.5) 70%); border-width: 2px; box-shadow: 0 0 90px -4px #fff27a, inset 0 0 40px -10px #ff8ae0; }
+.ar-reveal .rv.r-ultra .rv-t { background: linear-gradient(90deg, #fff27a, #ff8ae0, #7af0ff, #fff27a); -webkit-background-clip: text; background-clip: text; color: transparent; }

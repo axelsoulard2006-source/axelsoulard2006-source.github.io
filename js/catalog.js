@@ -17,6 +17,7 @@
     epique: { label: 'Épique', color: '#b66bff' },
     legendaire: { label: 'Légendaire', color: '#ffb52e' },
     mythique: { label: 'Mythique', color: '#ff3d6e' },
+    ultra: { label: 'Ultra', color: '#fff27a' },
   };
 
   /* ---------- Difficultés (style nextbot : les entités te traquent en permanence ; le sprint reste ta meilleure arme) ---------- */

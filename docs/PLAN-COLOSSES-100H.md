@@ -130,14 +130,16 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 **Étape 0 — préparation (peu coûteux)**
 - [x] Plan de passation écrit (ce fichier) + `CLAUDE.md`
 - [x] Texte du catalogue « 10 étages » → 15 (`js/catalog.js:7`)
-- [ ] Relever les plafonds de `normD` (`asc-run.js:30-34`) + vérifier les limites côté serveur
-- [ ] Rendre la liste des classes dynamique (`normD`, `asc-tree.js:18`, `asc-meta.js:79`)
+- [x] Relever les plafonds de `normD` (succès 400, stats 200, bestiaire 80, nœuds 200, pouvoirs 80) **et côté serveur** (dépôt `backrooms-relay`, `cleanAsc` + profil 60 Ko). ⚠️ Le serveur doit être redéployé (push du dépôt relay) sinon il retronque.
+- [x] Liste des classes dynamique (`Object.keys(Q.CLASSES)`) dans `normD`, `asc-tree.js`, `asc-meta.js`. Reste en dur : `ARM_CLS`/`ARM_SPOT` dans `asc-menu.js:149-151` (estrades 3D du Maître d'armes) et `ASC_CLS` côté serveur (déjà prêt pour berserk/mutant).
 
 **Étape 1 — pouvoirs (§3.2)**
-- [ ] Rareté `ultra` (données + UI + couleurs)
-- [ ] 8 compétences légendaires + nouveaux communs/rares/épiques (logique dans `skills.js`, habillages dans `cls-*.js`)
-- [ ] Marchand d'Arcanes au village (point d'interaction dans `village.js:20-29` / `1283-1309`)
-- [ ] « Essai en course » au lieu du déblocage direct (`asc-run.js:162`)
+- [x] Rareté `ultra` : `AR.RMULT`, `AR.isUltra`, `BR.RARITY.ultra` (catalog.js), CSS `.r-ultra` ; jamais dans les coffres (`drawPowers`) ; **un seul ultra équipé** (`equip` dans asc-menu.js)
+- [x] 8 compétences légendaires + 2 ultra (`x_supernova`, ultime `ux_findestemps`) : définitions dans `data.js`, logique dans **`js/arena/skills-leg.js`** (testées en course, sans erreur). Visuels génériques : pas encore d'habillage par classe (`NAMES` dans asc-classes.js / `cls-*.js`).
+- [ ] Nouveaux communs (+2), rares (+4), épiques (+4)
+- [x] Marchand d'Arcanes : **`js/arena/asc-shop.js`** (écran `asc-arcanes`), point d'interaction sur le PNJ marchand en robe de mage (`village.js`, id `arcanes`). Prix : 60 / 150 / 400 / 1200 / 4000 éclats ; épiques 3/jour, légendaire 1/jour, ultra 1/semaine (10 victoires requises).
+- [x] « Essai en course » : un pouvoir trouvé en coffre n'est plus débloqué, il est ajouté à `D.vu` (sauvegardé client + serveur) → -40 % et toujours achetable chez le marchand.
+- [ ] Quête d'éveil Ultra (remplacera la condition provisoire « 10 victoires »)
 
 **Étape 2 — Berserk (§3.3)**, verrouillé derrière le 1er Sceau (ou, en attendant la campagne : battre la Citadelle)
 **Étape 3 — Campagne des Sceaux (§3.1)** : Seigneurs, lieutenants, Colosse Originel, dialogues PNJ
