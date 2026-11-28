@@ -51,6 +51,10 @@
     d.inf = Math.max(d.inf, bk.inf); for (const k in bk.st) d.st[k] = Math.max(d.st[k] || 0, bk.st[k]); for (const k in bk.bes) d.bes[k] = Math.max(d.bes[k] || 0, bk.bes[k]); for (const k in bk.ach) d.ach[k] = 1;
     d.vu = Array.from(new Set(d.vu.concat(bk.vu))).slice(0, 120);
     if (!d.title && bk.title) d.title = bk.title; if (bk.wk.key > d.wk.key || (bk.wk.key === d.wk.key && bk.wk.fl > d.wk.fl)) d.wk = bk.wk;
+    // on garde le MÊME objet d'un appel à l'autre (mis à jour sur place) : un code qui tient `D` puis appelle une fonction
+    // qui relit Q.data() (isUnlocked, unlockedList…) écrit toujours dans l'objet sauvegardé (sinon : succès annoncés à chaque relance)
+    const prev = p.asc;
+    if (prev && typeof prev === 'object' && prev !== d) { for (const k of Object.keys(prev)) if (!(k in d)) delete prev[k]; Object.assign(prev, d); return prev; }
     p.asc = d; return d;
   };
   Q.saveData = function () { BR.store.set(dkey(), Acc.p.asc); Acc.save(true); };
@@ -295,7 +299,7 @@
     repos: { n: 'Feu de camp', col: '#ff9a3a', icon: 'fire' }, marchand: { n: 'Marchand', col: '#ffd84a', icon: 'coin' }, autel: { n: 'Autel maudit', col: '#b06bff', icon: 'curse' },
     enigme: { n: 'Énigme', col: '#5ad1ff', icon: 'gear' }, savoir: { n: 'Salle du Savoir', col: '#7dff9a', icon: 'bulb' },
     gardien: { n: 'Gardien', col: '#ff4a2a', icon: 'crown' }, final: { n: 'Le Colosse Ascendant', col: '#ffffff', icon: 'crown' },
-    fin: { n: 'Victoire', col: '#ffd76a', icon: 'crown' }, infini: { n: "L'Infini", col: '#b06bff', icon: 'bolt' },
+    fin: { n: 'Victoire', col: '#ffd76a', icon: 'crown' }, infini: { n: "L'Infini", col: '#b06bff', icon: 'bolt' }, originel: { n: 'Le Cœur du Monde', col: '#fff2b0', icon: 'crown' },
   };
   const RW = { boon: 'Bénédiction', power: 'Pouvoir', gold: 'Trésor', heal: 'Cœur de colosse', leg: 'Bénédiction légendaire', ult: 'Ultime' };
   function makeDoors(fl) {
@@ -347,6 +351,11 @@
       room.bossHp = Math.round(AR.boss(room.boss).hp * (fl <= 3 ? 0.2 : 0.26) * flK * palHp * nMul * (room.aff.includes('geant') ? 1.3 : 1));
       if (room.aff.includes('geant')) diff.dmg *= 1.15;
       room.gold = 55 + 8 * fl; room.title = 'ÉLITE — ' + AR.boss(room.boss).name; room.sub = room.aff.map(a => Q.AFFIX[a].n).join(' · ');
+    } else if (room.kind === 'originel') {
+      room.kind = 'final'; room.originel = true; room.boss = 'originel'; room.aff = [];
+      room.bossHp = Math.round(AR.boss('originel').hp * palHp * (R.pal >= 8 ? 1.25 : 1) * nMul);
+      diff.tier = 2; room.gold = 0; room.rw = null;
+      room.title = 'LE COLOSSE ORIGINEL'; room.sub = 'Celui qui était là avant les sceaux';
     } else if (room.kind === 'gardien' || room.kind === 'final') {
       const pool = room.kind === 'final' ? (SG ? [SG.boss] : AR.BOSSES.map(b => b.id)) : fl === 5 ? ['titan', 'spider', 'knight', 'beast'] : ['hydra', 'eye', 'frost', 'storm'];
       room.boss = room.kind === 'final' && SG ? SG.boss : BR.pick(unused(pool), r); R.used.push(room.boss);
@@ -399,6 +408,7 @@
   function startFloor(fl, door, di) {
     if (door && door.kind === 'fin') { send({ k: 'qe', win: 1, fin: 1 }); winNow(); return; }
     if (door && door.kind === 'infini') door = { kind: 'combat', rw: 'boon', room: door.room };
+    if (door && door.kind === 'originel') door = { kind: 'final', room: door.room };
     const room = (door && door.room) || buildRoom(fl, door);
     send({ k: 'qf', fl, room, di });
     goFloor(fl, room, di);
@@ -479,10 +489,16 @@
     Q.emit && Q.emit('floor', R.floor, R.room.kind, M, R.solo, R.room.boss);
     const st = Object.assign({}, M.stats, { nboons: Object.keys(M.boons).length, curses: M.curses.length });
     send({ k: 'qx', fl: R.floor, fd, st }); R.P[R.selfId].st = st;
+    if (R.room && R.room.originel) { floorBoard(S); R.originelDown = true; BR.Arena.banner('LE COLOSSE ORIGINEL EST TOMBÉ', 'Le monde respire enfin', 5, 'gold'); setTimeout(() => { send({ k: 'qe', win: 1, fin: 1 }); winNow(); }, 3500); return; }
     if (R.floor === Q.FLOORS && !R.inf) {
       floorBoard(S); R.rewardTaken = true; R.wonFinal = true;
       BR.Arena.banner('CARTE TERMINÉE !', 'Rentre en héros… ou continue dans l\'Infini', 4, 'gold');
-      if (isHost()) { const d = { kind: 'infini' }; d.room = buildRoom(R.floor + 1, { kind: 'combat', rw: 'boon' }); const doors = [d]; send({ k: 'qd', fl: R.floor + 1, doors }); setDoors(R.floor + 1, doors); } else placePortals();
+      if (isHost()) {
+        const d = { kind: 'infini' }; d.room = buildRoom(R.floor + 1, { kind: 'combat', rw: 'boon' }); const doors = [d];
+        // les 5 sceaux brisés + le Néant terminé : le Cœur du Monde s'ouvre (le Colosse Originel)
+        if (Q.originelOpen && Q.originelOpen(R.map) && !R.chal) { const o2 = { kind: 'originel' }; o2.room = buildRoom(R.floor + 1, { kind: 'originel' }); doors.push(o2); BR.Arena.banner('LE CŒUR DU MONDE S\'OUVRE', 'Un portail doré mène au Colosse Originel…', 4, 'gold'); }
+        send({ k: 'qd', fl: R.floor + 1, doors }); setDoors(R.floor + 1, doors);
+      } else placePortals();
       const O = (S.env && S.env.rewardAt) ? S.env.rewardAt.clone() : new THREE.Vector3();
       Q.W.relic(O, { t: 'home' }, () => { send({ k: 'qe', win: 1, fin: 1 }); winNow(); });
       setTimeout(() => { if (Q.W.alive()) Q.W.unseal(); }, 600);
@@ -652,6 +668,7 @@
     // Sceau : la première victoire sur une carte brise son sceau et donne le légendaire du Seigneur à toutes les classes
     const SG = !R.chal && Q.SEIGNEURS && Q.SEIGNEURS[R.map];
     if (o.win && SG && !(D.st && D.st['sc_' + R.map])) { D.st = D.st || {}; D.st['sc_' + R.map] = 1; for (const c of Object.keys(D.cls)) if (!D.cls[c].pw.includes(SG.leg)) D.cls[c].pw.push(SG.leg); R.newSeal = SG; }
+    if (o.win && R.originelDown) { D.st = D.st || {}; D.st.originel = (D.st.originel || 0) + 1; D.sh += 1500; R.newOriginel = true; }
     const pts = Math.round((M.cleared * 45 + M.bosses * 60 + (o.win ? 300 : 0)) * palK * (o.quit ? 0.5 : 1));
     const xp = Math.round((M.cleared * 70 + (o.win ? 400 : 0)) * palK * (o.quit ? 0.5 : 1));
     const before = Acc.level();
@@ -944,6 +961,7 @@
         n.querySelector('.asc-end').innerHTML = `
           <div class="ae-t">${win ? 'ASCENSION ACCOMPLIE' : o.aborted ? 'ASCENSION INTERROMPUE' : o.quit ? 'ABANDON' : 'CHUTE À L\'ÉTAGE ' + R.floor}</div>
           <div class="ae-s"><span style="color:${Q.palCol(R.pal)}">${Q.PALIERS[R.pal].n}</span> · ${M.cleared} étage${M.cleared > 1 ? 's' : ''} franchi${M.cleared > 1 ? 's' : ''} · ${BR.fmtTime(rw.time)}${o.why ? ' · ' + esc(o.why) : ''}</div>
+          ${R.newOriginel ? `<div class="ae-s" style="color:#fff2b0;font-weight:800;font-size:1.25em">LE COLOSSE ORIGINEL EST TOMBÉ ! +1500 éclats d'âme</div>` : ''}
           ${R.newSeal ? `<div class="ae-s" style="color:#ffd76a;font-weight:800;font-size:1.15em">Sceau brisé ! ${esc(R.newSeal.n)} est tombé·e — légendaire débloqué : ${esc(Q.skillName(R.newSeal.leg, M.cls))}</div>` : ''}
           ${R.newMap ? `<div class="ae-s" style="color:${R.newMap.col};font-weight:800;font-size:1.15em">Nouvelle carte débloquée : ${esc(R.newMap.n)} !</div>` : ''}
           <div class="ax-tower small">${tower()}</div>

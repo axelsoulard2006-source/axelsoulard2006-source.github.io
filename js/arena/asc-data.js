@@ -55,6 +55,8 @@
     neant: { boss: 'eye', n: 'L\'Œil du Néant', leg: 'l_vide' },
   };
   Q.sealBroken = map => !!((Q.data().st || {})['sc_' + map]);
+  // le Cœur du Monde (Colosse Originel) : après le Néant, quand les 5 sceaux sont brisés
+  Q.originelOpen = map => map === 'neant' && Object.keys(Q.SEIGNEURS).every(m => Q.sealBroken(m) || m === map);
   Q.unlockedList = cls => (BR.ARENA.SKILLS || []).filter(s => Q.isUnlocked(cls, s.id)).map(s => s.id);
   Q.SLOTS = {
     atk: { n: 'Attaque', ico: 'sword', d: 'Tes coups de base' },

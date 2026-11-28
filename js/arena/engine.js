@@ -5,7 +5,7 @@
 (function () {
   const BR = window.BR, V3 = THREE.Vector3, AR = BR.ARENA;
   const G = (BR.Arena = { active: false });
-  const R_ARENA = () => BR.ArenaScene.R - 0.5;
+  const R_ARENA = () => (S && S.env && S.env.arenaR) || BR.ArenaScene.R - 0.5;   // l'arène de l'Originel est plus grande
   const PVP = { basic: 1, skill: 0.42, ult: 0.3 };
   const GRAV = 36, JUMP = 13, JUMP2 = 11.5, RUN = 10.5, DASH_V = 36, DASH_T = 0.16, INV_T = 0.3;
   // contre les boss : course permanente à la vitesse de sprint du jeu d'origine (pas de touche de course), accélération immédiate

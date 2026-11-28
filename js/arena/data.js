@@ -187,6 +187,7 @@
       desc: 'Il plonge du ciel, frappe de la foudre là où tu vas et déchaîne des cyclones. Ne reste jamais immobile.' },
   ];
   AR.XBOSS = {};   // « boss » hors du sélecteur (la horde de l'Ascension), ajoutés par js/arena/horde.js
+  AR.XBOSS.originel = { id: 'originel', name: 'LE COLOSSE ORIGINEL', sub: 'Celui qui était là avant les sceaux', hp: 46000, color: '#ffd76a', music: 'boss_titan', faces: 1 };   // boss final (boss4.js)
   AR.boss = id => AR.BOSSES.find(b => b.id === id) || AR.XBOSS[id] || AR.BOSSES[0];
   // noms des stades d'évolution (affichés dans le bandeau et sous la barre de vie)
   AR.STAGES = ['', 'ÉVEIL', 'FUREUR', 'CATACLYSME'];

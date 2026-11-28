@@ -692,7 +692,7 @@
   // grande salle de combat (rayon 34 m : les boss et les vagues en ont besoin)
   function hall(B, room, rng, o) {
     o = o || {};
-    const R = ROOM_R + 0.9, M = B.M, H = M.cave ? 14 : 11;
+    const R = (o.R || ROOM_R) + 0.9, M = B.M, H = M.cave ? 14 : 11;
     B.floorDisc(0, 0, R + 0.5);
     const ring = new THREE.RingGeometry(9.5, 10.3, 48); ring.rotateX(-Math.PI / 2); B.add(M.shell === 'walls' ? 'gold' : 'glow', ring, 0, 0.02, 0); ring.dispose();
     if (M.shell === 'walls' || M.shell === 'cliff') { const ring2 = new THREE.RingGeometry(R - 3.2, R - 2.7, 64); ring2.rotateX(-Math.PI / 2); B.add('trim', ring2, 0, 0.015, 0); ring2.dispose(); }
@@ -875,13 +875,14 @@
     if (kind === 'enigme' && DG.PUZZLES[room.puz]) L0 = DG.PUZZLES[room.puz].layout(B, room, rng);
     else if (kind === 'savoir' && DG.QUIZ[room.quiz]) L0 = DG.QUIZ[room.quiz].layout(B, room, rng);
     else if (kind === 'repos' || kind === 'marchand' || kind === 'autel') L0 = TH && TH.chapel ? TH.chapel(B, room, rng, DG.api) : chapel(B, room, rng);
+    else if (room.boss === 'originel') L0 = hall(B, room, rng, { pillars: false, R: 48 });   // le Cœur du Monde : arène bien plus grande
     else L0 = TH && TH.hall ? TH.hall(B, room, rng, { pillars: !(kind === 'gardien' || kind === 'final'), boss: kind === 'gardien' || kind === 'final' }, DG.api) : hall(B, room, rng, { pillars: !(kind === 'gardien' || kind === 'final') });
     if (TH && TH.skyline) TH.skyline(B, L0.R || 34, (room.seed || 3) % 997, DG.api, L0); else skyline(B, L0.R || 34, (room.seed || 3) % 997);
     if (TH && TH.finish) TH.finish(B, room, L0, DG.api);
     B.finish();
     const env = {
       dungeon: true, B, group: B.g, theme: { accent: P.accent }, key: W.key, biome: P.map.id, pal: P, map: P.map, world: W, obstacles: B.obstacles, hazards: [], room,
-      R: L0.R, spawn: L0.spawn, entrance: L0.entrance, exits: L0.exits, rewardAt: L0.rewardAt || new V3(), rewardW: L0.rewardW, layout: L0, t: 0, S: null,
+      R: L0.R, arenaR: room.boss === 'originel' ? L0.R - 1.4 : undefined, spawn: L0.spawn, entrance: L0.entrance, exits: L0.exits, rewardAt: L0.rewardAt || new V3(), rewardW: L0.rewardW, layout: L0, t: 0, S: null,
       offset: (opt.offset || new V3()).clone(), nb: null, extraSpots: [],
       /** source de lumière ajoutée en cours de route (coffre, autel, professeur…) : jamais une vraie lampe en plus */
       addSpot(x, y, z, col, base, o) { const s = Object.assign({ x, y, z, col: new THREE.Color(col), base, k: 1, off: false }, o || {}); env.extraSpots.push(s); return s; },
