@@ -148,7 +148,9 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - [x] Arbre de talents du Berserk : `Q.TREES.berserk` (44 nœuds, 75 points) + effets `EFX.bk_*` dans asc-tree.js (entailles sur la proie, hache volante, furie à rage pleine, hurlement, coup de grâce, tempête de haches, bain de sang…). Nœuds lus par cls-berserk.js : `bk_p_bg`, `bk_u_jug`, `bk_p_proie`. Testé en course (coups, esquives, stats).
 - [x] Jauge d'énergie rouge (« rage ») pour le Berserk (engine.js, HUD).
 - [ ] Autres pouvoirs propres au Berserk (charge du taureau, hache boomerang, escalade des colosses) ; habillage visuel des autres pouvoirs (noms seulement pour 5 d'entre eux).
-**Étape 3 — Campagne des Sceaux (§3.1)** : Seigneurs, lieutenants, Colosse Originel, dialogues PNJ
+**Étape 3 — Campagne des Sceaux (§3.1)**
+- [x] 1re tranche : `Q.SEIGNEURS` (asc-data.js) — un Seigneur par carte = boss final fixe (+10 % PV, titre « SEIGNEUR — … », jamais tiré avant l'étage 15). Victoire → `D.st.sc_<carte>` (sceau brisé) + son légendaire débloqué pour **toutes** les classes. Affiché sur l'écran des cartes et l'écran de fin. Grotte→Arachnide/Pluie de Comètes, Citadelle→Chevalier déchu/Chaînes du Jugement, Cimes→Sorcière de givre/Œil du Cyclone, Forge→Titan/Javelots Solaires, Néant→Œil abyssal/Lame du Vide. Outil de test : `Q._endRun({ win: true })`.
+- [ ] Seigneurs **uniques** (nouveaux modèles/mécaniques) à la place des colosses réutilisés ; lieutenants par carte ; 2 cartes de plus (7 sceaux) ; Colosse Originel ; dialogues PNJ qui évoluent avec les sceaux ; Berserk débloqué par le 1er sceau (actuellement : Citadelle battue).
 **Étape 4 — Mutant (§3.3)** : mutations par ADN, transformations Ultra
 **Étape 5 — Domaine perso + village saisonnier (§3.4)**
 **Étape 6 — Pacte (§3.5)**

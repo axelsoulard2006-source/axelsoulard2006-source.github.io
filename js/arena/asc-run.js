@@ -323,7 +323,8 @@
     const r = R.rng, n = nPlayers(), nMul = 1 + 0.75 * (n - 1), palHp = R.pal >= 1 ? 1.2 : 1, flK = 1 + 0.16 * (fl - 1);
     const room = { fl, kind: door.kind === 'combat' ? 'horde' : door.kind, rw: door.rw || null, mod: door.mod || null, seed: (r() * 2 ** 31) >>> 0, faces: AU.pickFaces(8), gold: 0 };
     const diff = { id: 'asc', name: 'Étage ' + fl, color: Q.palCol(R.pal), hp: 1, dmg: (0.7 + 0.05 * (fl - 1)) * (R.pal >= 4 ? 1.15 : 1), speed: 1 + 0.015 * fl, reward: 1, tier: fl >= 9 ? 2 : fl >= 5 ? 1 : 0 };
-    const unused = list => { const l = list.filter(id => !R.used.includes(id)); return l.length ? l : list; };
+    const SG = !R.chal && Q.SEIGNEURS && Q.SEIGNEURS[R.map];   // Seigneur de la carte (boss final fixe)
+    const unused = list => { const l = list.filter(id => !R.used.includes(id) && !(SG && id === SG.boss)); return l.length ? l : list; };
     const affPick = (k, excl) => { const all = Object.keys(Q.AFFIX).filter(a => !(excl || []).includes(a)); return BR.shuffle(all, r).slice(0, k); };
     if (room.kind === 'horde' || room.kind === 'defi') {
       room.boss = 'horde'; room.waves = BR.ABoss.hordeWaves(fl, n, r, R.pal >= 6, room.mod);
@@ -341,15 +342,15 @@
       if (room.aff.includes('geant')) diff.dmg *= 1.15;
       room.gold = 55 + 8 * fl; room.title = 'ÉLITE — ' + AR.boss(room.boss).name; room.sub = room.aff.map(a => Q.AFFIX[a].n).join(' · ');
     } else if (room.kind === 'gardien' || room.kind === 'final') {
-      const pool = room.kind === 'final' ? AR.BOSSES.map(b => b.id) : fl === 5 ? ['titan', 'spider', 'knight', 'beast'] : ['hydra', 'eye', 'frost', 'storm'];
-      room.boss = BR.pick(unused(pool), r); R.used.push(room.boss);
+      const pool = room.kind === 'final' ? (SG ? [SG.boss] : AR.BOSSES.map(b => b.id)) : fl === 5 ? ['titan', 'spider', 'knight', 'beast'] : ['hydra', 'eye', 'frost', 'storm'];
+      room.boss = room.kind === 'final' && SG ? SG.boss : BR.pick(unused(pool), r); R.used.push(room.boss);
       room.aff = room.kind === 'final' ? ['geant', 'frenetique'].concat(R.pal >= 10 ? affPick(1, ['geant', 'frenetique']) : []) : R.pal >= 5 ? ['enrage'] : [];
       const k = room.kind === 'final' ? 1.0 : fl === 5 ? 0.4 : fl > Q.FLOORS ? 0.66 * (1 + 0.12 * (fl - Q.FLOORS)) : 0.66;
-      room.bossHp = Math.round(AR.boss(room.boss).hp * k * palHp * (R.pal >= 8 ? 1.25 : 1) * nMul * (room.aff.includes('geant') ? 1.3 : 1));
+      room.bossHp = Math.round(AR.boss(room.boss).hp * k * palHp * (R.pal >= 8 ? 1.25 : 1) * nMul * (room.aff.includes('geant') ? 1.3 : 1) * (room.kind === 'final' && SG ? 1.1 : 1));
       if (room.aff.includes('geant')) diff.dmg *= 1.12;
       if (room.kind === 'final') diff.tier = 2;
       room.gold = room.kind === 'final' ? 0 : 120;
-      room.title = room.kind === 'final' ? 'LE COLOSSE ASCENDANT' : 'GARDIEN — ' + AR.boss(room.boss).name;
+      room.title = room.kind === 'final' ? (SG ? 'SEIGNEUR — ' + SG.n.toUpperCase() : 'LE COLOSSE ASCENDANT') : 'GARDIEN — ' + AR.boss(room.boss).name;
       room.sub = room.kind === 'final' ? AR.boss(room.boss).name + ' · ' + room.aff.map(a => Q.AFFIX[a].n).join(' · ') : room.aff.length ? room.aff.map(a => Q.AFFIX[a].n).join(' · ') : AR.boss(room.boss).sub;
       room.rw = room.kind === 'gardien' ? 'boon' : null;
     }
@@ -379,6 +380,8 @@
     return room;
   }
   // outil de test (console) : ouvrir directement une salle — Q._testRoom('enigme', { puz: 'gouffre' })
+  // outil de test (console) : terminer la course — Q._endRun({ win: true })
+  Q._endRun = o => (R && !R.ended ? (BR.Arena.active && BR.Arena.finish({ aborted: true }), endRun(o || { win: true }), 'ok') : 'pas de course en cours');
   Q._testRoom = function (kind, o) {
     if (!R) return 'pas de course en cours';
     const room = buildRoom(R.floor + 1, Object.assign({ kind }, o || {}));
@@ -630,6 +633,9 @@
     const shards = Math.round((M.cleared * 8 + M.bosses * 20 + (o.win ? 120 : 0)) * palK * mapK * (1 + 0.08 * (M.meta.moisson || 0)) * (o.quit ? 0.5 : 1));
     // carte terminée : la suivante se débloque
     if (o.win && !R.chal && BR.Dungeon) { const lv = BR.Dungeon.mapOf(R.map).lvl; D.st = D.st || {}; if (lv > (D.st.mapmax || 0)) { D.st.mapmax = lv; R.newMap = lv < BR.Dungeon.MAPS.length ? BR.Dungeon.MAPS[lv] : null; } }
+    // Sceau : la première victoire sur une carte brise son sceau et donne le légendaire du Seigneur à toutes les classes
+    const SG = !R.chal && Q.SEIGNEURS && Q.SEIGNEURS[R.map];
+    if (o.win && SG && !(D.st && D.st['sc_' + R.map])) { D.st = D.st || {}; D.st['sc_' + R.map] = 1; for (const c of Object.keys(D.cls)) if (!D.cls[c].pw.includes(SG.leg)) D.cls[c].pw.push(SG.leg); R.newSeal = SG; }
     const pts = Math.round((M.cleared * 45 + M.bosses * 60 + (o.win ? 300 : 0)) * palK * (o.quit ? 0.5 : 1));
     const xp = Math.round((M.cleared * 70 + (o.win ? 400 : 0)) * palK * (o.quit ? 0.5 : 1));
     const before = Acc.level();
@@ -922,6 +928,7 @@
         n.querySelector('.asc-end').innerHTML = `
           <div class="ae-t">${win ? 'ASCENSION ACCOMPLIE' : o.aborted ? 'ASCENSION INTERROMPUE' : o.quit ? 'ABANDON' : 'CHUTE À L\'ÉTAGE ' + R.floor}</div>
           <div class="ae-s"><span style="color:${Q.palCol(R.pal)}">${Q.PALIERS[R.pal].n}</span> · ${M.cleared} étage${M.cleared > 1 ? 's' : ''} franchi${M.cleared > 1 ? 's' : ''} · ${BR.fmtTime(rw.time)}${o.why ? ' · ' + esc(o.why) : ''}</div>
+          ${R.newSeal ? `<div class="ae-s" style="color:#ffd76a;font-weight:800;font-size:1.15em">Sceau brisé ! ${esc(R.newSeal.n)} est tombé·e — légendaire débloqué : ${esc(Q.skillName(R.newSeal.leg, M.cls))}</div>` : ''}
           ${R.newMap ? `<div class="ae-s" style="color:${R.newMap.col};font-weight:800;font-size:1.15em">Nouvelle carte débloquée : ${esc(R.newMap.n)} !</div>` : ''}
           <div class="ax-tower small">${tower()}</div>
           ${aw ? `<div class="ae-aw">${ids.filter(id => aw[id]).map(id => `<div class="ae-a"><img src="${UI.thumb(R.P[id].look, 90, 112)}" alt=""><b>${aw[id].A.n}</b><span>${esc(R.P[id].name)}</span><p>${aw[id].A.t(aw[id].v)}</p></div>`).join('')}</div>` : ''}

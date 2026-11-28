@@ -44,6 +44,17 @@
   Q.unlockPower = (cls, id) => { if (!cls || Q.isUnlocked(cls, id)) return false; const D = Q.data(); D.cls[cls].pw.push(id); Q.saveData(); return true; };
   // pouvoir essayé en course : mémorisé pour la réduction du Marchand d'Arcanes (renvoie true pour afficher la bannière)
   Q.markTried = id => { const D = Q.data(); if (!D.vu.includes(id)) { D.vu.push(id); Q.saveData(); } return true; };
+  /* Campagne des Sceaux (docs/PLAN-COLOSSES-100H.md §3.1) : chaque carte a son SEIGNEUR, boss final fixe et renforcé.
+     Le battre brise le sceau de la carte (D.st.sc_<carte>) et débloque son pouvoir légendaire pour toutes les classes.
+     Plus tard : Seigneurs uniques (nouveaux modèles), 2 cartes de plus (7 sceaux) et le Colosse Originel. */
+  Q.SEIGNEURS = {
+    grotte: { boss: 'spider', n: 'La Reine des Cristaux', leg: 'l_cometes' },
+    citadelle: { boss: 'knight', n: 'Le Roi Déchu', leg: 'l_chaines' },
+    montagne: { boss: 'frost', n: 'La Reine de l\'Hiver', leg: 'l_cyclone' },
+    forge: { boss: 'titan', n: 'Le Seigneur de Magma', leg: 'l_javelots' },
+    neant: { boss: 'eye', n: 'L\'Œil du Néant', leg: 'l_vide' },
+  };
+  Q.sealBroken = map => !!((Q.data().st || {})['sc_' + map]);
   Q.unlockedList = cls => (BR.ARENA.SKILLS || []).filter(s => Q.isUnlocked(cls, s.id)).map(s => s.id);
   Q.SLOTS = {
     atk: { n: 'Attaque', ico: 'sword', d: 'Tes coups de base' },
