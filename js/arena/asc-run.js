@@ -175,8 +175,13 @@
      ===================================================================== */
   Q.selMap = () => { const id = BR.store.get('br_asc_map', 'grotte'); return Q.mapOpen(id) ? id : 'grotte'; };
   Q.mapOpen = id => { const Mp = BR.Dungeon && BR.Dungeon.MAPS.find(m => m.id === id); return !!Mp && Mp.lvl <= ((Q.data().st || {}).mapmax || 0) + 1; };
+  // palier maximum débloqué SUR UNE CARTE (avant : un palier global, qu'on pouvait monter sur la carte la plus facile)
+  // migration : une carte déjà terminée hérite du palier global d'avant ; sinon palier 0 jusqu'à la première victoire
+  Q.palMax = (map, D) => { D = D || Q.data(); const st = D.st || {}, v = st['pm_' + map]; if (v != null) return Math.min(10, v | 0); const Mp = BR.Dungeon && BR.Dungeon.mapOf(map); return Mp && Mp.lvl <= (st.mapmax || 0) ? D.pal : 0; };
   Q.startSolo = function (mapId) {
-    init({ map: mapId && Q.mapOpen(mapId) ? mapId : Q.selMap(), seed: (Math.random() * 2 ** 31) >>> 0, pal: Q.selPal(), roster: [{ id: 'me', name: Acc.p.name, look: Acc.p.look, level: Acc.level().level }], selfId: 'me', hostId: 'me', solo: true, faces: AU.pickFaces(8) });
+    const map = mapId && Q.mapOpen(mapId) ? mapId : Q.selMap(), pal = Math.min(Q.selPal(), Q.palMax(map));
+    if (pal < Q.selPal()) UI.toast && UI.toast('Palier ' + Q.selPal() + ' pas encore débloqué sur cette carte : tu joues au palier ' + pal + '.');
+    init({ map, seed: (Math.random() * 2 ** 31) >>> 0, pal, roster: [{ id: 'me', name: Acc.p.name, look: Acc.p.look, level: Acc.level().level }], selfId: 'me', hostId: 'me', solo: true, faces: AU.pickFaces(8) });
   };
   /* défi de la semaine : même course pour tout le monde (graine = la semaine, en UTC), deux modificateurs, en solo */
   Q.CHAL_MODS = {
@@ -631,6 +636,7 @@
     const palK = 1 + 0.15 * R.pal;
     const mapK = [1, 1.25, 1.5, 1.8, 2.2][((BR.Dungeon && BR.Dungeon.mapOf(R.map).lvl) || 1) - 1] || 1;
     const shards = Math.round((M.cleared * 8 + M.bosses * 20 + (o.win ? 120 : 0)) * palK * mapK * (1 + 0.08 * (M.meta.moisson || 0)) * (o.quit ? 0.5 : 1));
+    const pm0 = Q.palMax(R.map, D);   // palier max de cette carte AVANT la mise à jour de mapmax (sinon la 1re victoire hériterait du palier global)
     // carte terminée : la suivante se débloque
     if (o.win && !R.chal && BR.Dungeon) { const lv = BR.Dungeon.mapOf(R.map).lvl; D.st = D.st || {}; if (lv > (D.st.mapmax || 0)) { D.st.mapmax = lv; R.newMap = lv < BR.Dungeon.MAPS.length ? BR.Dungeon.MAPS[lv] : null; } }
     // Sceau : la première victoire sur une carte brise son sceau et donne le légendaire du Seigneur à toutes les classes
@@ -645,7 +651,7 @@
     if (R.chal) { const wk = D.wk && D.wk.key === R.chal.key ? D.wk : { key: R.chal.key, fl: 0, t: 0 }, t = Math.round((performance.now() - R.t0) / 1000); if (M.cleared > wk.fl || (M.cleared === wk.fl && M.cleared > 0 && (!wk.t || t < wk.t))) { wk.fl = M.cleared; wk.t = t; } D.wk = wk; }
     D.sh += shards; D.runs++; D.best[R.pal] = Math.max(D.best[R.pal] || 0, M.cleared);
     let newPal = false;
-    if (o.win) { D.wins++; if (R.pal >= D.pal && R.pal < 10) { D.pal = R.pal + 1; newPal = true; } const t = Math.round((performance.now() - R.t0) / 1000); if (!D.fast || t < D.fast) D.fast = t; }
+    if (o.win) { D.wins++; if (!R.chal && R.pal >= pm0 && R.pal < 10) { D.st = D.st || {}; D.st['pm_' + R.map] = R.pal + 1; newPal = true; } if (R.pal >= D.pal && R.pal < 10) D.pal = R.pal + 1; const t = Math.round((performance.now() - R.t0) / 1000); if (!D.fast || t < D.fast) D.fast = t; }
     Acc.p.points += pts; Acc.p.xp += xp; Acc.p.stats.games++; if (R.solo) Acc.p.stats.solo++; else Acc.p.stats.multi++;
     Q.saveData();
     Q.emit && Q.emit('runEnd', o, M, D);

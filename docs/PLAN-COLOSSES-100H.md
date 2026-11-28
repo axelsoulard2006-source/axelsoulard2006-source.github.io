@@ -157,6 +157,8 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - [x] Coffre de la cime (Arbre-Monde) : +40 éclats une fois par jour (`D.st.cime`).
 - [ ] Domaine perso, matériaux de boss, chantiers communautaires saisonniers, cycle jour/nuit (`village.js:43`).
 **Étape 6 — Pacte (§3.5)**
+- [x] Palier max **par carte** (`Q.palMax(map)`, clé `D.st.pm_<carte>`) : corrige l'exploit du palier global. Migration : une carte déjà terminée hérite de l'ancien palier global. Le départ solo est plafonné au palier de la carte (toast). Affiché sur l'écran des cartes. ⚠️ En salon (coop), c'est encore le palier global de l'hôte.
+- [ ] Pacte modulable (12-15 conditions réglables) et score par carte ET par classe.
 **Étape 7 — Endgame + variété (§3.6, §3.7)**
 - [x] Affixes 6 → 9 : Blindé, Implacable, Furieux (`Q.AFFIX` + `Q.applyAffixes` dans asc-combat.js — uniquement des stats du boss, sûr en coop).
 - [x] Défis 3 → 6 : Canon de verre, Arcanes déchaînées, Fardeau (`Q.DEFIS` + `Q.onStart`).
