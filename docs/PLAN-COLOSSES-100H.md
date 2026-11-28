@@ -165,3 +165,13 @@ Campagne 20 · Pouvoirs 20 · Berserk + Mutant 15 · Village/domaine 10 · Pacte
 - [x] Affixes 6 → 9 : Blindé, Implacable, Furieux (`Q.AFFIX` + `Q.applyAffixes` dans asc-combat.js — uniquement des stats du boss, sûr en coop).
 - [x] Défis 3 → 6 : Canon de verre, Arcanes déchaînées, Fardeau (`Q.DEFIS` + `Q.onStart`).
 - [ ] Serviteurs (6 → ~20, familles par carte), mini-boss par carte, boss secret, raids, primordiaux, saisons de l'Infini.
+
+---
+
+## 7. Finitions et corrections (journal)
+- Hitbox d'un boss mort (engine.js `confine`), oral du Pr Boulon synchronisé par l'hôte (`def.net`) et 2× plus court, chemin piégé refait (13 rangées, lumière qui parcourt le chemin, barrière tant que tout le monde n'est pas sur la berge), anti-blocage des monstres (horde.js : contournement puis « s'enfouit et ressort »).
+- Couloir des lames : bas-côtés murés, pièges télégraphiés (sol qui rougit, buses qui fument, jets de flammes, ombre des haches).
+- Nouveau pouvoir à 4 emplacements pleins : clic ou touches 1-5 (pavé numérique compris) ; 5 = « garder pour la prochaine course » (débloqué, build inchangé).
+- Menus ouverts depuis le village : fond = image floutée du village (`BR.Village.snapshot`, `#asc-bd`, liste dans `UI.show`). Écran « Rejoindre » avec un texte propre à l'Ascension.
+- Vignettes des cartes : vraies captures `img/maps/<carte>.jpg` (écran des cartes + salon). Le salon 3D a un choix de carte (`data-pick="amap"`, champ `amap` côté serveur relay).
+- Leçon de test : quand le panneau du navigateur intégré est caché, `requestAnimationFrame` ne tourne pas → le jeu est en pause (chaque capture d'écran fait avancer une image).
